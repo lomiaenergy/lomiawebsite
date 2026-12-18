@@ -1,0 +1,2 @@
+ALTER POLICY "Staff read own profile" ON public.profiles USING (id = (select auth.uid()) OR (select public.has_role((select auth.uid()), 'admin')) OR (select public.has_role((select auth.uid()), 'moderator')));
+DROP POLICY "Team reads staff names" ON public.profiles;

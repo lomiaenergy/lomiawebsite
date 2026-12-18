@@ -1,0 +1,62 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1795095471720,
+      "tag": "0000_create_shop_orders_quotes",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795246777824,
+      "tag": "0001_add_quote_only_products",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796028057688,
+      "tag": "0002_prepare_private_installation_tracker",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796028124547,
+      "tag": "0003_staff_profiles_and_verified_admin_invites",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796028188154,
+      "tag": "0004_tracker_team_access_and_staff_invitation",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796120997958,
+      "tag": "0005_merge_staff_profile_read_policy",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796388569342,
+      "tag": "0006_private_invoice_drafts",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796704195990,
+      "tag": "0007_invoice_mpesa_project_receipts",
+      "breakpoints": true
+    }
+  ]
+}

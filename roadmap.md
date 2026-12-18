@@ -1,0 +1,23 @@
+# Lomia Energy website roadmap
+
+- [x] Design system from Lomia logo (navy + solar orange), clean Voltwise-style layout
+- [x] Home page using content from the draft site (solutions, projects, financing, FAQ, team, contact)
+- [x] Energy sizing calculator (appliances or KPLC bill) with recommended system + kit
+- [x] Shop: catalog, categories, product pages, cart (components + complete home kits)
+- [x] Checkout with M-Pesa via KCB Paybill 522533, Acc 811075 (customer enters M-Pesa code) + order status page
+- [x] Quote request form saved to the backend
+- [x] SEO head tags, favicon from logo
+- [x] SEO review fix: router-derived sitemap with active public products and robots reference
+- [ ] Automatic M-Pesa phone prompt — needs KCB Buni API access (522533 is KCB's paybill)
+- [x] Real product list & prices — Chloride Exide list loaded (80 items + 5 kits)
+- [x] Redo photos with fake text
+- [ ] Official manufacturer photos per product — five featured brands added; remaining catalogue photos pending
+- [x] Add branded Deye, JA Solar, Huawei, Swatten and Jinko units with brand filtering; unpriced units are quote-only until costs arrive
+- [x] Private /admin tracker: assessments, payment plans, scheduling, commissioning, equipment warranties and service history
+- [x] Staff profiles and securely assigned administrator access reserved for the confirmed owner after verified sign-in
+- [x] Verify signed-in project creation, updates and history retrieval, quote conversion, technician limits, mobile layout and public access denial using temporary test staff
+- [x] Invoice draft register, project links, VAT calculations and sample-style PDF export
+- [x] Align invoice preparation with Lomia's existing KRA portal / desktop handoff
+- [ ] Invoice M-Pesa payment links, customer confirmation codes and staff-verified project receipts
+- [ ] Verify partial payments, duplicate-code protection, balances and private access
+- [ ] Connect KRA eTIMS directly through OSCU and enable validated issuance from Admin → Invoices — Lomia currently has portal/desktop access only; sandbox registration, service request, testing and KRA production approval remain; current KRA portal / desktop remains the issuer

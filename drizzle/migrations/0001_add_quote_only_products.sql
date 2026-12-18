@@ -1,0 +1,2 @@
+ALTER TABLE public.products ADD COLUMN price_on_request boolean NOT NULL DEFAULT false;
+COMMENT ON COLUMN public.products.price_on_request IS 'When true, hide the zero placeholder price and require a quote instead of checkout.';
