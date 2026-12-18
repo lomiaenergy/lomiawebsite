@@ -1,0 +1,1 @@
+import{nt as e}from"./index-Bn-VeQwx.js";var t=e;export{t as component};

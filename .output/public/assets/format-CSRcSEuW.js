@@ -1,0 +1,1 @@
+var e=new Intl.NumberFormat(`en-KE`,{maximumFractionDigits:0});function t(t){return`KSh ${e.format(Math.round(t))}`}function n(e,t=1){return new Intl.NumberFormat(`en-KE`,{maximumFractionDigits:t}).format(e)}export{n,t};

@@ -1,0 +1,1 @@
+import{t as e}from"./queryOptions-Dfvzj6n2.js";import{i as t,n,r}from"./shop.functions-CMG47DsM.js";var i=()=>e({queryKey:[`products`],queryFn:()=>t(),staleTime:3e5}),a=t=>e({queryKey:[`product`,t],queryFn:()=>r({data:{slug:t}}),staleTime:3e5}),o=t=>e({queryKey:[`order`,t],queryFn:()=>n({data:{id:t}})});export{a as n,i as r,o as t};

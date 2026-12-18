@@ -1,0 +1,1 @@
+function e(e,t){return{meta:[{title:`${e} | Lomia Energy admin`},{name:`description`,content:t},{property:`og:title`,content:`${e} — Lomia Energy operations`},{property:`og:description`,content:t},{property:`og:type`,content:`website`},{name:`twitter:card`,content:`summary`},{name:`robots`,content:`noindex,nofollow`}]}}export{e as t};
