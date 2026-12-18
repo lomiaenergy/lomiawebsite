@@ -1,0 +1,9 @@
+{
+  "name": "lomia-energy-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Built Lomia Energy site (TanStack Start, Node server). Rebuild from the main branch.",
+  "main": "app.js",
+  "scripts": { "start": "node app.js" },
+  "engines": { "node": ">=20" }
+}
