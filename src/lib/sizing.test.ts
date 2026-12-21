@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  breakdownAsText,
+  buildBreakdown,
   dailyWhFromAppliances,
   dailyWhFromBill,
   pickInverterKw,
@@ -46,5 +48,40 @@ describe("solar sizing rules", () => {
     expect(recommendKit(small, "off-grid")?.slug).toBe("lomia-starter-1-4kwp-home-kit");
     const big = sizeSystem({ dailyWh: 200000, peakW: 40000, psh: 5, systemType: "hybrid" });
     expect(recommendKit(big, "hybrid")).toBeNull();
+  });
+});
+
+describe("system breakdown", () => {
+  const input = { dailyWh: 10000, peakW: 3000, psh: 5.5, systemType: "hybrid" as const };
+  const result = sizeSystem(input);
+
+  it("lists panels, inverter and batteries sized from the calculation", () => {
+    const items = buildBreakdown(input, result);
+    const panels = items.find((i) => i.name === "Solar panels");
+    const inverter = items.find((i) => i.name.startsWith("Inverter"));
+    const battery = items.find((i) => i.name === "Lithium battery modules");
+    expect(panels?.quantity).toContain(`${result.panels} ×`);
+    expect(panels?.basis).toBe("calculated");
+    expect(inverter?.quantity).toContain(`${result.inverterKw} kW`);
+    expect(battery?.quantity).toContain(`${result.batteryModules} ×`);
+  });
+
+  it("leaves out batteries for a grid-tied system", () => {
+    const gt = { ...input, systemType: "grid-tied" as const };
+    const items = buildBreakdown(gt, sizeSystem(gt));
+    expect(items.some((i) => i.group === "Energy storage")).toBe(false);
+    expect(items.some((i) => i.name.includes("grid-tied inverter"))).toBe(true);
+  });
+
+  it("marks site-dependent parts as confirmed at survey and returns nothing without a load", () => {
+    const items = buildBreakdown(input, result);
+    expect(items.filter((i) => i.basis === "at_survey").length).toBeGreaterThanOrEqual(5);
+    expect(buildBreakdown({ ...input, dailyWh: 0 }, sizeSystem({ ...input, dailyWh: 0 }))).toEqual([]);
+  });
+
+  it("produces plain text for the quote request", () => {
+    const text = breakdownAsText(buildBreakdown(input, result));
+    expect(text).toContain("- Solar panels:");
+    expect(text).toContain("(confirmed at survey)");
   });
 });

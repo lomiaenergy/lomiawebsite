@@ -38,6 +38,7 @@ export function SiteFooter() {
             <li><Link to="/size-my-system" className="hover:text-sun">Size my system</Link></li>
             <li><Link to="/solutions" className="hover:text-sun">Solutions &amp; financing</Link></li>
             <li><Link to="/projects" className="hover:text-sun">Projects</Link></li>
+            <li><Link to="/news" search={{}} className="hover:text-sun">News &amp; press</Link></li>
             <li><Link to="/contact" className="hover:text-sun">Contact &amp; quotes</Link></li>
             <li><Link to="/cart" className="hover:text-sun">Your cart</Link></li>
             <li><Link to="/admin" className="hover:text-sun">{user ? "Staff account" : "Staff sign in"}</Link></li>

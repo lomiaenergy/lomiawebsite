@@ -27,6 +27,12 @@ Home, /shop and /size-my-system show products; submit a quote and confirm the em
 If forms or checkout return 403, tell me: that points to the proxy not forwarding the https header.
 If the app will not start, open the Node.js App page and read the log, or check stderr.log in lomia-app.
 
+## 6. Updating the live site (news, product editor, sizing breakdown)
+1. Supabase > SQL Editor: paste and run `supabase/2-news-media.sql` once. It is safe to run twice. It creates the `posts` table and the public `site-media` storage bucket for product and news images.
+2. cPanel File Manager > `lomia-app`: delete the old `.output` folder, upload and extract the new `lomia-cpanel-upload.zip` (keep your environment variables as they are).
+3. Node.js App page: click Restart.
+4. Sign in as an administrator. The admin menu now has Products and News.
+
 ## Notes
 - The project is no longer tied to Lovable's backend. Edits made later in Lovable can overwrite the changes to sign-in and email, so treat the code in `lomia-source.zip` as the master copy from now on.
 - Not yet connected: automatic M-Pesa prompts and KRA eTIMS, same as before.

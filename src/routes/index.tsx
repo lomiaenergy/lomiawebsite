@@ -16,6 +16,7 @@ import {
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { ProductCard } from "@/components/site/product-card";
+import { LatestNews } from "@/components/news/latest-news";
 import { QuickEstimate } from "@/components/site/quick-estimate";
 import { CATEGORIES } from "@/lib/categories";
 import { MPESA } from "@/lib/site";
@@ -286,6 +287,8 @@ function Home() {
       </section>
 
       {/* FAQ */}
+      <LatestNews />
+
       <section className="container-site grid gap-10 py-20 lg:grid-cols-[1fr_1.5fr]">
         <div>
           <p className="eyebrow">FAQ</p>

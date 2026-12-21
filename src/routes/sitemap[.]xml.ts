@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getRouterInstance } from "@tanstack/react-start";
 import { isSitemapRouteIncluded, sitemapPathForLocation, sitemapStaticPaths, sitemapXML, type SitemapEntry } from "@/lib/sitemap";
-import { sitemapProductSlugs } from "@/lib/sitemap-products";
+import { sitemapPostSlugs, sitemapProductSlugs } from "@/lib/sitemap-products";
 import type { Database } from "@/integrations/supabase/types";
 
 const BASE_URL = "https://lomiaenergy.com";
@@ -31,6 +31,11 @@ export const Route = createFileRoute("/sitemap.xml")({
             });
             for (const slug of await sitemapProductSlugs(client)) {
               const location = router.buildLocation({ to: "/shop/$slug", params: { slug }, search: () => ({}), hash: "" });
+              const path = sitemapPathForLocation(router, location, routeId);
+              if (path) entries.push({ path });
+            }
+            for (const slug of await sitemapPostSlugs(client)) {
+              const location = router.buildLocation({ to: "/news/$slug", params: { slug }, search: () => ({}), hash: "" });
               const path = sitemapPathForLocation(router, location, routeId);
               if (path) entries.push({ path });
             }

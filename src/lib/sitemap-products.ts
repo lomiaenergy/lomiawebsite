@@ -15,3 +15,8 @@ export async function sitemapProductSlugs(client: SupabaseClient<Database>): Pro
   }
   return slugs;
 }
+export async function sitemapPostSlugs(client: SupabaseClient<Database>): Promise<string[]> {
+  const { data, error } = await client.from("posts").select("slug").order("published_at", { ascending: false }).limit(1000);
+  if (error) throw new Error(`Could not load sitemap posts: ${error.message}`);
+  return (data ?? []).map((row) => row.slug);
+}

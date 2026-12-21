@@ -9,6 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { PageHero } from "@/components/site/page-hero";
 import { QuoteForm } from "@/components/site/quote-form";
+import { SizingBreakdown } from "@/components/site/sizing-breakdown";
 import { useCart } from "@/lib/cart";
 import { formatKES, formatNumber } from "@/lib/format";
 import { productsQuery } from "@/lib/shop.queries";
@@ -16,6 +17,8 @@ import {
   APPLIANCE_PRESETS,
   PANEL_WATTS,
   REGIONS,
+  breakdownAsText,
+  buildBreakdown,
   dailyWhFromAppliances,
   dailyWhFromBill,
   estimatePeakWFromDaily,
@@ -84,6 +87,8 @@ function SizingPage() {
   const dailyWh = mode === "bill" ? dailyWhFromBill(bill) : dailyWhFromAppliances(lines);
   const peakW = mode === "bill" ? estimatePeakWFromDaily(dailyWh) : peakWFromAppliances(lines);
   const result = sizeSystem({ dailyWh, peakW, psh, systemType, autonomyDays: autonomy });
+  const sizingInput = { dailyWh, peakW, psh, systemType, autonomyDays: autonomy };
+  const breakdown = useMemo(() => buildBreakdown(sizingInput, result), [dailyWh, peakW, psh, systemType, autonomy]); // eslint-disable-line react-hooks/exhaustive-deps
   const kit = recommendKit(result, systemType);
   const kitProduct = kit ? products.find((p) => p.slug === kit.slug) : undefined;
 
@@ -100,8 +105,9 @@ function SizingPage() {
       inverter_kw: result.inverterKw,
       battery_kwh: Number(result.batteryKwh.toFixed(2)),
       recommended_kit: kit?.slug ?? null,
+      breakdown: breakdown.map(({ group, name, quantity, basis }) => ({ group, name, quantity, basis })),
     }),
-    [mode, bill, lines, region, systemType, result, kit],
+    [mode, bill, lines, region, systemType, result, kit, breakdown],
   );
 
   const updateLine = (id: string, patch: Partial<ApplianceLine>) =>
@@ -307,6 +313,8 @@ function SizingPage() {
         </aside>
       </section>
 
+      <SizingBreakdown items={breakdown} result={result} input={sizingInput} />
+
       <section className="container-site">
         <div className="grid gap-8 rounded-3xl border bg-surface p-8 md:grid-cols-[1fr_1.4fr] md:p-10">
           <div>
@@ -318,7 +326,7 @@ function SizingPage() {
           </div>
           <QuoteForm
             defaultType={systemType === "off-grid" ? "Solar and battery storage" : "Home solar system"}
-            defaultDetails={`Calculator: ${formatNumber(result.dailyKwh)} kWh/day → ${formatNumber(result.pvKwp)} kWp solar, ${result.inverterKw} kW inverter, ${formatNumber(result.batteryKwh)} kWh battery (${systemType}).`}
+            defaultDetails={`Calculator: ${formatNumber(result.dailyKwh)} kWh/day → ${formatNumber(result.pvKwp)} kWp solar, ${result.inverterKw} kW inverter, ${formatNumber(result.batteryKwh)} kWh battery (${systemType}).${breakdown.length ? `\n\nSystem components:\n${breakdownAsText(breakdown)}` : ""}`}
             sizing={sizingSummary}
           />
         </div>

@@ -143,3 +143,151 @@ export function recommendKit(result: SizingResult, systemType: SystemType) {
     ) ?? null
   );
 }
+
+/* ------------------------------------------------------------------ */
+/* Itemised breakdown: what is combined to make the complete system.   */
+/* ------------------------------------------------------------------ */
+
+export type BreakdownGroup = "Power generation" | "Power conversion" | "Energy storage" | "Protection & safety" | "Installation";
+
+export interface BreakdownItem {
+  group: BreakdownGroup;
+  name: string;
+  /** Quantity as shown to the customer, e.g. "12 × 585 W" or "1 set". */
+  quantity: string;
+  /** What this part does, in plain language. */
+  role: string;
+  /** How the size was worked out. */
+  how: string;
+  /** "calculated" = sized from the customer's inputs; "at_survey" = exact quantity confirmed on site. */
+  basis: "calculated" | "at_survey";
+}
+
+export const BREAKDOWN_GROUPS: BreakdownGroup[] = [
+  "Power generation",
+  "Power conversion",
+  "Energy storage",
+  "Protection & safety",
+  "Installation",
+];
+
+const num = (n: number, digits = 1) => new Intl.NumberFormat("en-KE", { maximumFractionDigits: digits }).format(n);
+
+export function buildBreakdown(input: SizingInput, result: SizingResult): BreakdownItem[] {
+  if (result.dailyKwh <= 0 || result.panels <= 0) return [];
+  const { systemType } = input;
+  const hasBattery = systemType !== "grid-tied" && result.batteryModules > 0;
+  const items: BreakdownItem[] = [];
+
+  items.push({
+    group: "Power generation",
+    name: "Solar panels",
+    quantity: `${result.panels} × ${PANEL_WATTS} W (${num(result.pvKwp, 2)} kWp)`,
+    role: "Turn sunlight into electricity during the day.",
+    how: `${num(result.dailyKwh)} kWh/day ÷ (${input.psh} sun hours × ${SYSTEM_DERATE} system efficiency) = ${num(result.pvKwpNeeded, 2)} kWp, rounded up to whole panels.`,
+    basis: "calculated",
+  });
+  items.push({
+    group: "Power generation",
+    name: "Mounting structure",
+    quantity: `${result.panels} panel positions`,
+    role: "Rails, clamps and fixings that hold the panels on your roof or ground frame.",
+    how: "One position per panel. The roof type and tilt are confirmed at the site survey.",
+    basis: "at_survey",
+  });
+  items.push({
+    group: "Power generation",
+    name: "DC cabling and connectors",
+    quantity: "1 set",
+    role: "UV-resistant solar cable and MC4 connectors that carry power from the panels to the inverter.",
+    how: "Cable length depends on the distance between the roof and the inverter, measured at the survey.",
+    basis: "at_survey",
+  });
+
+  const inverterKind =
+    systemType === "off-grid" ? "off-grid inverter-charger" : systemType === "hybrid" ? "hybrid inverter" : "grid-tied inverter";
+  items.push({
+    group: "Power conversion",
+    name: `Inverter (${inverterKind})`,
+    quantity: `1 × ${result.inverterKw} kW${result.inverterKw >= 12 ? " (three-phase)" : ""}`,
+    role:
+      systemType === "grid-tied"
+        ? "Converts solar DC power to AC for your building and feeds surplus into the grid."
+        : "Converts solar and battery DC power to AC for your appliances and manages the grid, solar and battery together.",
+    how: `Highest load at one time (${num(input.peakW / 1000, 2)} kW) × ${INVERTER_HEADROOM} start-up margin, rounded up to the next standard inverter size.`,
+    basis: "calculated",
+  });
+
+  if (hasBattery) {
+    items.push({
+      group: "Energy storage",
+      name: "Lithium battery modules",
+      quantity: `${result.batteryModules} × ${BATTERY_MODULE_KWH} kWh (${num(result.batteryKwh, 2)} kWh)`,
+      role:
+        systemType === "off-grid"
+          ? "Store solar energy so you have power at night and on cloudy days."
+          : "Store solar energy for the evening and for power cuts.",
+      how:
+        systemType === "off-grid"
+          ? `${num(result.dailyKwh)} kWh/day × ${Math.max(1, input.autonomyDays ?? 1)} day(s) of backup ÷ ${BATTERY_DOD} usable share = ${num(result.batteryKwhNeeded, 2)} kWh, rounded up to whole modules.`
+          : `About half of daily use (${num(result.dailyKwh * 0.5)} kWh, the evening and night share) ÷ ${BATTERY_DOD} usable share = ${num(result.batteryKwhNeeded, 2)} kWh, rounded up to whole modules.`,
+      basis: "calculated",
+    });
+    items.push({
+      group: "Energy storage",
+      name: "Battery cables, breaker and rack",
+      quantity: "1 set",
+      role: "Connects the battery modules safely to the inverter and protects them from overload.",
+      how: "Sized to the inverter and the number of battery modules above.",
+      basis: "at_survey",
+    });
+  }
+
+  items.push({
+    group: "Protection & safety",
+    name: "DC isolator and surge protection",
+    quantity: "1 set",
+    role: "Lets the panels be switched off safely and protects the system from lightning surges.",
+    how: "Standard on every installation. Ratings are matched to the panel array.",
+    basis: "at_survey",
+  });
+  items.push({
+    group: "Protection & safety",
+    name: "AC breakers and changeover",
+    quantity: "1 set",
+    role:
+      systemType === "off-grid"
+        ? "Protects your wiring and distributes power to your circuits."
+        : "Protects your wiring and switches between solar, battery and grid.",
+    how: "Matched to the inverter size and your existing distribution board, checked at the survey.",
+    basis: "at_survey",
+  });
+  items.push({
+    group: "Protection & safety",
+    name: "Earthing",
+    quantity: "1 set",
+    role: "Earth rod and bonding that keep people and equipment safe from faults.",
+    how: "Soil conditions and existing earthing are checked on site.",
+    basis: "at_survey",
+  });
+  items.push({
+    group: "Installation",
+    name: "Installation, testing and commissioning",
+    quantity: "Complete",
+    role: "Our engineers install the system, test it under load and train you to use it.",
+    how: "Included in every Lomia Energy quotation.",
+    basis: "at_survey",
+  });
+  return items;
+}
+
+/** Plain-text version for the quote request and WhatsApp. */
+export function breakdownAsText(items: BreakdownItem[]): string {
+  if (items.length === 0) return "";
+  return items.map((i) => `- ${i.name}: ${i.quantity}${i.basis === "at_survey" ? " (confirmed at survey)" : ""}`).join("\n");
+}
+
+/** Average solar production per day for the sized array. */
+export function dailyProductionKwh(result: SizingResult, psh: number) {
+  return result.pvKwp * psh * SYSTEM_DERATE;
+}

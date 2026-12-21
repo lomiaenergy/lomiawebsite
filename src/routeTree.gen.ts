@@ -22,6 +22,8 @@ import { Route as SizeMySystemRouteImport } from './routes/size-my-system'
 import { Route as SolutionsRouteImport } from './routes/solutions'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as InvoicePaymentTokenRouteImport } from './routes/invoice-payment/$token'
+import { Route as NewsIndexRouteImport } from './routes/news/index'
+import { Route as NewsSlugRouteImport } from './routes/news/$slug'
 import { Route as OrderIdRouteImport } from './routes/order/$id'
 import { Route as ShopIndexRouteImport } from './routes/shop/index'
 import { Route as ShopSlugRouteImport } from './routes/shop/$slug'
@@ -31,6 +33,10 @@ import { Route as AuthenticatedAdminTeamRouteImport } from './routes/_authentica
 import { Route as AuthenticatedAdminInvoicesIndexRouteImport } from './routes/_authenticated/admin/invoices/index'
 import { Route as AuthenticatedAdminInvoicesIdRouteImport } from './routes/_authenticated/admin/invoices/$id'
 import { Route as AuthenticatedAdminInvoicesNewRouteImport } from './routes/_authenticated/admin/invoices/new'
+import { Route as AuthenticatedAdminNewsIndexRouteImport } from './routes/_authenticated/admin/news/index'
+import { Route as AuthenticatedAdminNewsIdRouteImport } from './routes/_authenticated/admin/news/$id'
+import { Route as AuthenticatedAdminProductsIndexRouteImport } from './routes/_authenticated/admin/products/index'
+import { Route as AuthenticatedAdminProductsIdRouteImport } from './routes/_authenticated/admin/products/$id'
 import { Route as AuthenticatedAdminProjectsIdRouteImport } from './routes/_authenticated/admin/projects/$id'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
@@ -98,6 +104,16 @@ const InvoicePaymentTokenRoute = InvoicePaymentTokenRouteImport.update({
   path: '/invoice-payment/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NewsIndexRoute = NewsIndexRouteImport.update({
+  id: '/news/',
+  path: '/news/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewsSlugRoute = NewsSlugRouteImport.update({
+  id: '/news/$slug',
+  path: '/news/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OrderIdRoute = OrderIdRouteImport.update({
   id: '/order/$id',
   path: '/order/$id',
@@ -146,6 +162,30 @@ const AuthenticatedAdminInvoicesNewRoute =
     path: '/invoices/new',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminNewsIndexRoute =
+  AuthenticatedAdminNewsIndexRouteImport.update({
+    id: '/news/',
+    path: '/news/',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminNewsIdRoute =
+  AuthenticatedAdminNewsIdRouteImport.update({
+    id: '/news/$id',
+    path: '/news/$id',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminProductsIndexRoute =
+  AuthenticatedAdminProductsIndexRouteImport.update({
+    id: '/products/',
+    path: '/products/',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminProductsIdRoute =
+  AuthenticatedAdminProductsIdRouteImport.update({
+    id: '/products/$id',
+    path: '/products/$id',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminProjectsIdRoute =
   AuthenticatedAdminProjectsIdRouteImport.update({
     id: '/projects/$id',
@@ -172,17 +212,23 @@ export interface FileRoutesByFullPath {
   '/solutions': typeof SolutionsRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/invoice-payment/$token': typeof InvoicePaymentTokenRoute
+  '/news/$slug': typeof NewsSlugRoute
   '/order/$id': typeof OrderIdRoute
   '/shop/$slug': typeof ShopSlugRoute
+  '/news/': typeof NewsIndexRoute
   '/shop/': typeof ShopIndexRoute
   '/admin/inbox': typeof AuthenticatedAdminInboxRoute
   '/admin/team': typeof AuthenticatedAdminTeamRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/invoices/$id': typeof AuthenticatedAdminInvoicesIdRoute
   '/admin/invoices/new': typeof AuthenticatedAdminInvoicesNewRoute
+  '/admin/news/$id': typeof AuthenticatedAdminNewsIdRoute
+  '/admin/products/$id': typeof AuthenticatedAdminProductsIdRoute
   '/admin/projects/$id': typeof AuthenticatedAdminProjectsIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/admin/invoices/': typeof AuthenticatedAdminInvoicesIndexRoute
+  '/admin/news/': typeof AuthenticatedAdminNewsIndexRoute
+  '/admin/products/': typeof AuthenticatedAdminProductsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -196,17 +242,23 @@ export interface FileRoutesByTo {
   '/size-my-system': typeof SizeMySystemRoute
   '/solutions': typeof SolutionsRoute
   '/invoice-payment/$token': typeof InvoicePaymentTokenRoute
+  '/news/$slug': typeof NewsSlugRoute
   '/order/$id': typeof OrderIdRoute
   '/shop/$slug': typeof ShopSlugRoute
+  '/news': typeof NewsIndexRoute
   '/shop': typeof ShopIndexRoute
   '/admin/inbox': typeof AuthenticatedAdminInboxRoute
   '/admin/team': typeof AuthenticatedAdminTeamRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/invoices/$id': typeof AuthenticatedAdminInvoicesIdRoute
   '/admin/invoices/new': typeof AuthenticatedAdminInvoicesNewRoute
+  '/admin/news/$id': typeof AuthenticatedAdminNewsIdRoute
+  '/admin/products/$id': typeof AuthenticatedAdminProductsIdRoute
   '/admin/projects/$id': typeof AuthenticatedAdminProjectsIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/admin/invoices': typeof AuthenticatedAdminInvoicesIndexRoute
+  '/admin/news': typeof AuthenticatedAdminNewsIndexRoute
+  '/admin/products': typeof AuthenticatedAdminProductsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -223,17 +275,23 @@ export interface FileRoutesById {
   '/solutions': typeof SolutionsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/invoice-payment/$token': typeof InvoicePaymentTokenRoute
+  '/news/$slug': typeof NewsSlugRoute
   '/order/$id': typeof OrderIdRoute
   '/shop/$slug': typeof ShopSlugRoute
+  '/news/': typeof NewsIndexRoute
   '/shop/': typeof ShopIndexRoute
   '/_authenticated/admin/inbox': typeof AuthenticatedAdminInboxRoute
   '/_authenticated/admin/team': typeof AuthenticatedAdminTeamRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/invoices/$id': typeof AuthenticatedAdminInvoicesIdRoute
   '/_authenticated/admin/invoices/new': typeof AuthenticatedAdminInvoicesNewRoute
+  '/_authenticated/admin/news/$id': typeof AuthenticatedAdminNewsIdRoute
+  '/_authenticated/admin/products/$id': typeof AuthenticatedAdminProductsIdRoute
   '/_authenticated/admin/projects/$id': typeof AuthenticatedAdminProjectsIdRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
   '/_authenticated/admin/invoices/': typeof AuthenticatedAdminInvoicesIndexRoute
+  '/_authenticated/admin/news/': typeof AuthenticatedAdminNewsIndexRoute
+  '/_authenticated/admin/products/': typeof AuthenticatedAdminProductsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -250,17 +308,23 @@ export interface FileRouteTypes {
     | '/solutions'
     | '/admin'
     | '/invoice-payment/$token'
+    | '/news/$slug'
     | '/order/$id'
     | '/shop/$slug'
+    | '/news/'
     | '/shop/'
     | '/admin/inbox'
     | '/admin/team'
     | '/admin/'
     | '/admin/invoices/$id'
     | '/admin/invoices/new'
+    | '/admin/news/$id'
+    | '/admin/products/$id'
     | '/admin/projects/$id'
     | '/lovable/email/transactional/preview'
     | '/admin/invoices/'
+    | '/admin/news/'
+    | '/admin/products/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -274,17 +338,23 @@ export interface FileRouteTypes {
     | '/size-my-system'
     | '/solutions'
     | '/invoice-payment/$token'
+    | '/news/$slug'
     | '/order/$id'
     | '/shop/$slug'
+    | '/news'
     | '/shop'
     | '/admin/inbox'
     | '/admin/team'
     | '/admin'
     | '/admin/invoices/$id'
     | '/admin/invoices/new'
+    | '/admin/news/$id'
+    | '/admin/products/$id'
     | '/admin/projects/$id'
     | '/lovable/email/transactional/preview'
     | '/admin/invoices'
+    | '/admin/news'
+    | '/admin/products'
   id:
     | '__root__'
     | '/'
@@ -300,17 +370,23 @@ export interface FileRouteTypes {
     | '/solutions'
     | '/_authenticated/admin'
     | '/invoice-payment/$token'
+    | '/news/$slug'
     | '/order/$id'
     | '/shop/$slug'
+    | '/news/'
     | '/shop/'
     | '/_authenticated/admin/inbox'
     | '/_authenticated/admin/team'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/invoices/$id'
     | '/_authenticated/admin/invoices/new'
+    | '/_authenticated/admin/news/$id'
+    | '/_authenticated/admin/products/$id'
     | '/_authenticated/admin/projects/$id'
     | '/lovable/email/transactional/preview'
     | '/_authenticated/admin/invoices/'
+    | '/_authenticated/admin/news/'
+    | '/_authenticated/admin/products/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -326,8 +402,10 @@ export interface RootRouteChildren {
   SizeMySystemRoute: typeof SizeMySystemRoute
   SolutionsRoute: typeof SolutionsRoute
   InvoicePaymentTokenRoute: typeof InvoicePaymentTokenRoute
+  NewsSlugRoute: typeof NewsSlugRoute
   OrderIdRoute: typeof OrderIdRoute
   ShopSlugRoute: typeof ShopSlugRoute
+  NewsIndexRoute: typeof NewsIndexRoute
   ShopIndexRoute: typeof ShopIndexRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
@@ -425,6 +503,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof InvoicePaymentTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/news/': {
+      id: '/news/'
+      path: '/news'
+      fullPath: '/news/'
+      preLoaderRoute: typeof NewsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/news/$slug': {
+      id: '/news/$slug'
+      path: '/news/$slug'
+      fullPath: '/news/$slug'
+      preLoaderRoute: typeof NewsSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/order/$id': {
       id: '/order/$id'
       path: '/order/$id'
@@ -488,6 +580,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminInvoicesNewRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/news/': {
+      id: '/_authenticated/admin/news/'
+      path: '/news'
+      fullPath: '/admin/news/'
+      preLoaderRoute: typeof AuthenticatedAdminNewsIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/news/$id': {
+      id: '/_authenticated/admin/news/$id'
+      path: '/news/$id'
+      fullPath: '/admin/news/$id'
+      preLoaderRoute: typeof AuthenticatedAdminNewsIdRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/products/': {
+      id: '/_authenticated/admin/products/'
+      path: '/products'
+      fullPath: '/admin/products/'
+      preLoaderRoute: typeof AuthenticatedAdminProductsIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/products/$id': {
+      id: '/_authenticated/admin/products/$id'
+      path: '/products/$id'
+      fullPath: '/admin/products/$id'
+      preLoaderRoute: typeof AuthenticatedAdminProductsIdRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/projects/$id': {
       id: '/_authenticated/admin/projects/$id'
       path: '/projects/$id'
@@ -511,8 +631,12 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminInvoicesIdRoute: typeof AuthenticatedAdminInvoicesIdRoute
   AuthenticatedAdminInvoicesNewRoute: typeof AuthenticatedAdminInvoicesNewRoute
+  AuthenticatedAdminNewsIdRoute: typeof AuthenticatedAdminNewsIdRoute
+  AuthenticatedAdminProductsIdRoute: typeof AuthenticatedAdminProductsIdRoute
   AuthenticatedAdminProjectsIdRoute: typeof AuthenticatedAdminProjectsIdRoute
   AuthenticatedAdminInvoicesIndexRoute: typeof AuthenticatedAdminInvoicesIndexRoute
+  AuthenticatedAdminNewsIndexRoute: typeof AuthenticatedAdminNewsIndexRoute
+  AuthenticatedAdminProductsIndexRoute: typeof AuthenticatedAdminProductsIndexRoute
 }
 
 const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
@@ -522,8 +646,12 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
     AuthenticatedAdminInvoicesIdRoute: AuthenticatedAdminInvoicesIdRoute,
     AuthenticatedAdminInvoicesNewRoute: AuthenticatedAdminInvoicesNewRoute,
+    AuthenticatedAdminNewsIdRoute: AuthenticatedAdminNewsIdRoute,
+    AuthenticatedAdminProductsIdRoute: AuthenticatedAdminProductsIdRoute,
     AuthenticatedAdminProjectsIdRoute: AuthenticatedAdminProjectsIdRoute,
     AuthenticatedAdminInvoicesIndexRoute: AuthenticatedAdminInvoicesIndexRoute,
+    AuthenticatedAdminNewsIndexRoute: AuthenticatedAdminNewsIndexRoute,
+    AuthenticatedAdminProductsIndexRoute: AuthenticatedAdminProductsIndexRoute,
   }
 
 const AuthenticatedAdminRouteRouteWithChildren =
@@ -555,8 +683,10 @@ const rootRouteChildren: RootRouteChildren = {
   SizeMySystemRoute: SizeMySystemRoute,
   SolutionsRoute: SolutionsRoute,
   InvoicePaymentTokenRoute: InvoicePaymentTokenRoute,
+  NewsSlugRoute: NewsSlugRoute,
   OrderIdRoute: OrderIdRoute,
   ShopSlugRoute: ShopSlugRoute,
+  NewsIndexRoute: NewsIndexRoute,
   ShopIndexRoute: ShopIndexRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }

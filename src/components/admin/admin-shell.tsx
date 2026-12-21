@@ -1,6 +1,6 @@
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { LogOut, FolderKanban, Inbox, Users, ArrowUpRight, ReceiptText } from 'lucide-react';
+import { LogOut, FolderKanban, Inbox, Users, ArrowUpRight, ReceiptText, Newspaper, Package } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { supabase } from '@/integrations/supabase/client';
 import { identityQuery } from '@/lib/tracker.queries';
@@ -18,6 +18,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
    <Button variant="ghost" asChild><Link to="/admin" activeOptions={{ exact: true }} activeProps={{ className: 'bg-navy-soft text-navy' }}><FolderKanban />Projects</Link></Button>
    <Button variant="ghost" asChild><Link to="/admin/inbox" activeProps={{ className: 'bg-navy-soft text-navy' }}><Inbox />Quotes & orders</Link></Button>
    <Button variant="ghost" asChild><Link to="/admin/invoices" activeProps={{ className: 'bg-navy-soft text-navy' }}><ReceiptText />Invoices</Link></Button>
+   {identity.roles.includes('admin') && <Button variant="ghost" asChild><Link to="/admin/products" activeProps={{ className: 'bg-navy-soft text-navy' }}><Package />Products</Link></Button>}
+   <Button variant="ghost" asChild><Link to="/admin/news" activeProps={{ className: 'bg-navy-soft text-navy' }}><Newspaper />News</Link></Button>
    <Button variant="ghost" asChild><Link to="/admin/team" activeProps={{ className: 'bg-navy-soft text-navy' }}><Users />Staff</Link></Button>
   </div></nav>
   <main className="container-site min-w-0 py-8">{children}</main>
