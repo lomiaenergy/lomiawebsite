@@ -1,4 +1,4 @@
-import { a as limitShift$1, c as size$1, d as max, f as min, i as hide$1, l as createCoords, m as round, n as computePosition$1, o as offset$1, p as rectToClientRect, r as flip$1, s as shift$1, t as arrow$1, u as floor } from "./core+[...].mjs";
+import { a as limitShift$1, c as size$1, d as floor, f as max, h as round, i as hide$1, l as clamp, m as rectToClientRect, n as computePosition$1, o as offset$1, p as min, r as flip$1, s as shift$1, t as arrow$1, u as createCoords } from "./core+[...].mjs";
 //#region node_modules/@floating-ui/utils/dist/floating-ui.utils.dom.mjs
 function hasWindow() {
 	return typeof window !== "undefined";
@@ -32,28 +32,29 @@ function isShadowRoot(value) {
 	return value instanceof ShadowRoot || value instanceof getWindow(value).ShadowRoot;
 }
 function isOverflowElement(element) {
-	const { overflow, overflowX, overflowY, display } = getComputedStyle$1(element);
+	const { overflow, overflowX, overflowY, display } = getComputedStyle(element);
 	return /auto|scroll|overlay|hidden|clip/.test(overflow + overflowY + overflowX) && display !== "inline" && display !== "contents";
 }
 function isTableElement(element) {
 	return /^(table|td|th)$/.test(getNodeName(element));
 }
+var topLayerSelectors = [":popover-open", ":modal"];
 function isTopLayer(element) {
-	try {
-		if (element.matches(":popover-open")) return true;
-	} catch (_e) {}
-	try {
-		return element.matches(":modal");
+	if (typeof element.matches !== "function") return false;
+	for (let i = 0; i < topLayerSelectors.length;) try {
+		if (element.matches(topLayerSelectors[i])) return true;
+		i++;
 	} catch (_e) {
-		return false;
+		topLayerSelectors.splice(i, 1);
 	}
+	return false;
 }
 var willChangeRe = /transform|translate|scale|rotate|perspective|filter/;
 var containRe = /paint|layout|strict|content/;
 var isNotNone = (value) => !!value && value !== "none";
 var isWebKitValue;
 function isContainingBlock(elementOrCss) {
-	const css = isElement(elementOrCss) ? getComputedStyle$1(elementOrCss) : elementOrCss;
+	const css = isElement(elementOrCss) ? getComputedStyle(elementOrCss) : elementOrCss;
 	return isNotNone(css.transform) || isNotNone(css.translate) || isNotNone(css.scale) || isNotNone(css.rotate) || isNotNone(css.perspective) || !isWebKit() && (isNotNone(css.backdropFilter) || isNotNone(css.filter)) || willChangeRe.test(css.willChange || "") || containRe.test(css.contain || "");
 }
 function getContainingBlock(element) {
@@ -72,7 +73,7 @@ function isWebKit() {
 function isLastTraversableNode(node) {
 	return /^(html|body|#document)$/.test(getNodeName(node));
 }
-function getComputedStyle$1(element) {
+function getComputedStyle(element) {
 	return getWindow(element).getComputedStyle(element);
 }
 function getNodeScroll(element) {
@@ -92,7 +93,7 @@ function getParentNode(node) {
 }
 function getNearestOverflowAncestor(node) {
 	const parentNode = getParentNode(node);
-	if (isLastTraversableNode(parentNode)) return (node.ownerDocument || node).body;
+	if (isLastTraversableNode(parentNode)) return (node.ownerDocument || node).body || getDocumentElement(node);
 	if (isHTMLElement(parentNode) && isOverflowElement(parentNode)) return parentNode;
 	return getNearestOverflowAncestor(parentNode);
 }
@@ -101,11 +102,11 @@ function getOverflowAncestors(node, list, traverseIframes) {
 	if (list === void 0) list = [];
 	if (traverseIframes === void 0) traverseIframes = true;
 	const scrollableAncestor = getNearestOverflowAncestor(node);
-	const isBody = scrollableAncestor === ((_node$ownerDocument2 = node.ownerDocument) == null ? void 0 : _node$ownerDocument2.body);
+	const isBody = scrollableAncestor === ((_node$ownerDocument2 = node.ownerDocument) == null ? void 0 : _node$ownerDocument2.body) || scrollableAncestor === getDocumentElement(node);
 	const win = getWindow(scrollableAncestor);
 	if (isBody) {
 		const frameElement = getFrameElement(win);
-		return list.concat(win, win.visualViewport || [], isOverflowElement(scrollableAncestor) ? scrollableAncestor : [], frameElement && traverseIframes ? getOverflowAncestors(frameElement) : []);
+		return list.concat(win, win.visualViewport || [], scrollableAncestor && isOverflowElement(scrollableAncestor) ? scrollableAncestor : [], frameElement && traverseIframes ? getOverflowAncestors(frameElement) : []);
 	} else return list.concat(scrollableAncestor, getOverflowAncestors(scrollableAncestor, [], traverseIframes));
 }
 function getFrameElement(win) {
@@ -114,7 +115,7 @@ function getFrameElement(win) {
 //#endregion
 //#region node_modules/@floating-ui/dom/dist/floating-ui.dom.mjs
 function getCssDimensions(element) {
-	const css = getComputedStyle$1(element);
+	const css = getComputedStyle(element);
 	let width = parseFloat(css.width) || 0;
 	let height = parseFloat(css.height) || 0;
 	const hasOffset = isHTMLElement(element);
@@ -139,13 +140,11 @@ function getScale(element) {
 	if (!isHTMLElement(domElement)) return createCoords(1);
 	const rect = domElement.getBoundingClientRect();
 	const { width, height, $ } = getCssDimensions(domElement);
-	let x = ($ ? round(rect.width) : rect.width) / width;
-	let y = ($ ? round(rect.height) : rect.height) / height;
-	if (!x || !Number.isFinite(x)) x = 1;
-	if (!y || !Number.isFinite(y)) y = 1;
+	const x = ($ ? round(rect.width) : rect.width) / width;
+	const y = ($ ? round(rect.height) : rect.height) / height;
 	return {
-		x,
-		y
+		x: x && Number.isFinite(x) ? x : 1,
+		y: y && Number.isFinite(y) ? y : 1
 	};
 }
 var noOffsets = /*#__PURE__*/ createCoords(0);
@@ -166,10 +165,7 @@ function getBoundingClientRect(element, includeScale, isFixedStrategy, offsetPar
 	if (isFixedStrategy === void 0) isFixedStrategy = false;
 	const clientRect = element.getBoundingClientRect();
 	const domElement = unwrapElement(element);
-	let scale = createCoords(1);
-	if (includeScale) if (offsetParent) {
-		if (isElement(offsetParent)) scale = getScale(offsetParent);
-	} else scale = getScale(element);
+	const scale = includeScale && (!offsetParent || isElement(offsetParent)) ? getScale(offsetParent || element) : createCoords(1);
 	const visualOffsets = shouldAddVisualOffsets(domElement, isFixedStrategy, offsetParent) ? getVisualOffsets(domElement) : createCoords(0);
 	let x = (clientRect.left + visualOffsets.x) / scale.x;
 	let y = (clientRect.top + visualOffsets.y) / scale.y;
@@ -183,7 +179,7 @@ function getBoundingClientRect(element, includeScale, isFixedStrategy, offsetPar
 		while (currentIFrame && offsetWin !== currentWin) {
 			const iframeScale = getScale(currentIFrame);
 			const iframeRect = currentIFrame.getBoundingClientRect();
-			const css = getComputedStyle$1(currentIFrame);
+			const css = getComputedStyle(currentIFrame);
 			const left = iframeRect.left + (currentIFrame.clientLeft + parseFloat(css.paddingLeft)) * iframeScale.x;
 			const top = iframeRect.top + (currentIFrame.clientTop + parseFloat(css.paddingTop)) * iframeScale.y;
 			x *= iframeScale.x;
@@ -203,10 +199,12 @@ function getBoundingClientRect(element, includeScale, isFixedStrategy, offsetPar
 		y
 	});
 }
-function getWindowScrollBarX(element, rect) {
-	const leftScroll = getNodeScroll(element).scrollLeft;
-	if (!rect) return getBoundingClientRect(getDocumentElement(element)).left + leftScroll;
-	return rect.left + leftScroll;
+function getCurrentCSSZoom(element) {
+	return element.currentCSSZoom || 1;
+}
+function getWindowScrollBarX(html, rect) {
+	if (rect === void 0) rect = html.getBoundingClientRect();
+	return rect.left + html.scrollLeft;
 }
 function getHTMLOffset(documentElement, scroll) {
 	const htmlRect = documentElement.getBoundingClientRect();
@@ -219,30 +217,31 @@ function convertOffsetParentRelativeRectToViewportRelativeRect(_ref) {
 	let { elements, rect, offsetParent, strategy } = _ref;
 	const isFixed = strategy === "fixed";
 	const documentElement = getDocumentElement(offsetParent);
-	const topLayer = elements ? isTopLayer(elements.floating) : false;
-	if (offsetParent === documentElement || topLayer && isFixed) return rect;
+	if (offsetParent === documentElement) return rect;
 	let scroll = {
 		scrollLeft: 0,
 		scrollTop: 0
 	};
 	let scale = createCoords(1);
-	const offsets = createCoords(0);
-	const isOffsetParentAnElement = isHTMLElement(offsetParent);
-	if (isOffsetParentAnElement || !isFixed) {
+	let offsetX = 0;
+	let offsetY = 0;
+	const isOffsetParentAnHTMLElement = isHTMLElement(offsetParent);
+	if (isOffsetParentAnHTMLElement || !isFixed) {
 		if (getNodeName(offsetParent) !== "body" || isOverflowElement(documentElement)) scroll = getNodeScroll(offsetParent);
-		if (isOffsetParentAnElement) {
+		if (isOffsetParentAnHTMLElement) {
 			const offsetRect = getBoundingClientRect(offsetParent);
 			scale = getScale(offsetParent);
-			offsets.x = offsetRect.x + offsetParent.clientLeft;
-			offsets.y = offsetRect.y + offsetParent.clientTop;
+			offsetX = offsetRect.x + offsetParent.clientLeft * scale.x;
+			offsetY = offsetRect.y + offsetParent.clientTop * scale.y;
 		}
 	}
-	const htmlOffset = documentElement && !isOffsetParentAnElement && !isFixed ? getHTMLOffset(documentElement, scroll) : createCoords(0);
+	const htmlOffset = !isOffsetParentAnHTMLElement && !isFixed ? getHTMLOffset(documentElement, scroll) : createCoords(0);
+	if (!isElement(offsetParent) && elements) scale = createCoords(getCurrentCSSZoom(elements.floating));
 	return {
 		width: rect.width * scale.x,
 		height: rect.height * scale.y,
-		x: rect.x * scale.x - scroll.scrollLeft * scale.x + offsets.x + htmlOffset.x,
-		y: rect.y * scale.y - scroll.scrollTop * scale.y + offsets.y + htmlOffset.y
+		x: rect.x * scale.x - scroll.scrollLeft * (isOffsetParentAnHTMLElement ? scale.x : 1) + offsetX + htmlOffset.x,
+		y: rect.y * scale.y - scroll.scrollTop * (isOffsetParentAnHTMLElement ? scale.y : 1) + offsetY + htmlOffset.y
 	};
 }
 function getClientRects(element) {
@@ -250,12 +249,12 @@ function getClientRects(element) {
 }
 function getDocumentRect(html) {
 	const scroll = getNodeScroll(html);
-	const body = html.ownerDocument.body;
+	const body = html.ownerDocument.body || html;
 	const width = max(html.scrollWidth, html.clientWidth, body.scrollWidth, body.clientWidth);
 	const height = max(html.scrollHeight, html.clientHeight, body.scrollHeight, body.clientHeight);
 	let x = -scroll.scrollLeft + getWindowScrollBarX(html);
 	const y = -scroll.scrollTop;
-	if (getComputedStyle$1(body).direction === "rtl") x += max(html.clientWidth, body.clientWidth) - width;
+	if (getComputedStyle(body).direction === "rtl") x += max(html.clientWidth, body.clientWidth) - width;
 	return {
 		width,
 		height,
@@ -290,14 +289,11 @@ function getViewportRect(element, strategy, rootBoundary) {
 			}
 		}
 	}
-	if (getWindowScrollBarX(html) <= 0) {
-		const doc = html.ownerDocument;
-		const body = doc.body;
-		const bodyStyles = getComputedStyle(body);
-		const bodyMarginInline = doc.compatMode === "CSS1Compat" ? parseFloat(bodyStyles.marginLeft) + parseFloat(bodyStyles.marginRight) || 0 : 0;
-		const reservedWidth = Math.abs(html.clientWidth - body.clientWidth - bodyMarginInline);
-		const gutter = getComputedStyle(html).scrollbarGutter === "stable both-edges" ? reservedWidth / 2 : reservedWidth;
-		if (gutter <= SCROLLBAR_MAX) width -= gutter;
+	const windowScrollbarX = getWindowScrollBarX(html, html.getBoundingClientRect());
+	const reservedWidth = win.document.compatMode === "BackCompat" ? width - html.clientWidth : html.clientWidth - html.offsetWidth * getCurrentCSSZoom(html);
+	if (windowScrollbarX <= 0 && reservedWidth > 0 && reservedWidth / getCurrentCSSZoom(html.ownerDocument.body || html) <= SCROLLBAR_MAX) {
+		const scrollbarGutter = getComputedStyle(html).scrollbarGutter;
+		if (scrollbarGutter && scrollbarGutter !== "auto") width -= reservedWidth;
 	}
 	return {
 		width,
@@ -337,16 +333,21 @@ function getClientRectFromClippingAncestor(element, clippingAncestor, strategy) 
 function getClippingElementAncestors(element, cache) {
 	const cachedResult = cache.get(element);
 	if (cachedResult) return cachedResult;
-	let result = getOverflowAncestors(element, [], false).filter((el) => isElement(el) && getNodeName(el) !== "body");
+	let result = getOverflowAncestors(element, [], false).filter((el) => isElement(el) && !isLastTraversableNode(el));
 	let lastKeptComputedStyle = null;
-	const elementIsFixed = getComputedStyle$1(element).position === "fixed";
+	const elementIsFixed = getComputedStyle(element).position === "fixed";
 	let currentNode = elementIsFixed ? getParentNode(element) : element;
 	while (isElement(currentNode) && !isLastTraversableNode(currentNode)) {
-		const computedStyle = getComputedStyle$1(currentNode);
+		const computedStyle = getComputedStyle(currentNode);
 		const currentNodeIsContaining = isContainingBlock(currentNode);
 		const lastPosition = lastKeptComputedStyle ? lastKeptComputedStyle.position : elementIsFixed ? "fixed" : "";
 		if (!currentNodeIsContaining && (lastPosition === "fixed" || lastPosition === "absolute" && computedStyle.position === "static")) result = result.filter((ancestor) => ancestor !== currentNode);
 		else lastKeptComputedStyle = computedStyle;
+		if (isTopLayer(currentNode)) {
+			const externalAncestors = getOverflowAncestors(currentNode, [], false);
+			result = result.filter((ancestor) => !externalAncestors.includes(ancestor));
+			break;
+		}
 		currentNode = getParentNode(currentNode);
 	}
 	cache.set(element, result);
@@ -381,8 +382,8 @@ function getDimensions(element) {
 		height
 	};
 }
-function getRectRelativeToOffsetParent(element, offsetParent, strategy) {
-	const isOffsetParentAnElement = isHTMLElement(offsetParent);
+function getRectRelativeToOffsetParent(element, offsetParent, strategy, floating) {
+	const isOffsetParentAnHTMLElement = isHTMLElement(offsetParent);
 	const documentElement = getDocumentElement(offsetParent);
 	const isFixed = strategy === "fixed";
 	const rect = getBoundingClientRect(element, true, isFixed, offsetParent);
@@ -390,29 +391,31 @@ function getRectRelativeToOffsetParent(element, offsetParent, strategy) {
 		scrollLeft: 0,
 		scrollTop: 0
 	};
-	const offsets = createCoords(0);
-	if (isOffsetParentAnElement || !isFixed) {
+	let offsetX = 0;
+	let offsetY = 0;
+	if (isOffsetParentAnHTMLElement || !isFixed) {
 		if (getNodeName(offsetParent) !== "body" || isOverflowElement(documentElement)) scroll = getNodeScroll(offsetParent);
-		if (isOffsetParentAnElement) {
+		if (isOffsetParentAnHTMLElement) {
 			const offsetRect = getBoundingClientRect(offsetParent, true, isFixed, offsetParent);
-			offsets.x = offsetRect.x + offsetParent.clientLeft;
-			offsets.y = offsetRect.y + offsetParent.clientTop;
+			offsetX = offsetRect.x + offsetParent.clientLeft;
+			offsetY = offsetRect.y + offsetParent.clientTop;
 		}
 	}
-	if (!isOffsetParentAnElement && documentElement) offsets.x = getWindowScrollBarX(documentElement);
-	const htmlOffset = documentElement && !isOffsetParentAnElement && !isFixed ? getHTMLOffset(documentElement, scroll) : createCoords(0);
+	if (!isOffsetParentAnHTMLElement) offsetX = getWindowScrollBarX(documentElement);
+	const htmlOffset = !isOffsetParentAnHTMLElement && !isFixed ? getHTMLOffset(documentElement, scroll) : createCoords(0);
+	const zoom = isElement(offsetParent) ? 1 : getCurrentCSSZoom(floating);
 	return {
-		x: rect.left + scroll.scrollLeft - offsets.x - htmlOffset.x,
-		y: rect.top + scroll.scrollTop - offsets.y - htmlOffset.y,
-		width: rect.width,
-		height: rect.height
+		x: (rect.left + scroll.scrollLeft - offsetX - htmlOffset.x) / zoom,
+		y: (rect.top + scroll.scrollTop - offsetY - htmlOffset.y) / zoom,
+		width: rect.width / zoom,
+		height: rect.height / zoom
 	};
 }
 function isStaticPositioned(element) {
-	return getComputedStyle$1(element).position === "static";
+	return getComputedStyle(element).position === "static";
 }
 function getTrueOffsetParent(element, polyfill) {
-	if (!isHTMLElement(element) || getComputedStyle$1(element).position === "fixed") return null;
+	if (!isHTMLElement(element) || getComputedStyle(element).position === "fixed") return null;
 	if (polyfill) return polyfill(element);
 	let rawOffsetParent = element.offsetParent;
 	if (getDocumentElement(element) === rawOffsetParent) rawOffsetParent = rawOffsetParent.ownerDocument.body;
@@ -439,7 +442,7 @@ var getElementRects = async function(data) {
 	const getDimensionsFn = this.getDimensions;
 	const floatingDimensions = await getDimensionsFn(data.floating);
 	return {
-		reference: getRectRelativeToOffsetParent(data.reference, await getOffsetParentFn(data.floating), data.strategy),
+		reference: getRectRelativeToOffsetParent(data.reference, await getOffsetParentFn(data.floating), data.strategy, data.floating),
 		floating: {
 			x: 0,
 			y: 0,
@@ -449,7 +452,7 @@ var getElementRects = async function(data) {
 	};
 };
 function isRTL(element) {
-	return getComputedStyle$1(element).direction === "rtl";
+	return getComputedStyle(element).direction === "rtl";
 }
 var platform = {
 	convertOffsetParentRelativeRectToViewportRelativeRect,
@@ -490,7 +493,7 @@ function observeMove(element, onMove, ancestorResize) {
 		const insetLeft = floor(left);
 		const options = {
 			rootMargin: -insetTop + "px " + -insetRight + "px " + -insetBottom + "px " + -insetLeft + "px",
-			threshold: max(0, min(1, threshold)) || 1
+			threshold: clamp(0, threshold, 1) || 1
 		};
 		let isFirstUpdate = true;
 		function handleObserve(entries) {
@@ -544,16 +547,38 @@ function autoUpdate(reference, floating, update, options) {
 	const cleanupIo = referenceEl && layoutShift ? observeMove(referenceEl, update, ancestorResize) : null;
 	let reobserveFrame = -1;
 	let resizeObserver = null;
+	let floatingWidth = -1;
+	let floatingHeight = -1;
+	let reobserveAfterReferenceResize = false;
 	if (elementResize) {
-		resizeObserver = new ResizeObserver((_ref) => {
-			let [firstEntry] = _ref;
-			if (firstEntry && firstEntry.target === referenceEl && resizeObserver && floating) {
+		resizeObserver = new ResizeObserver((entries) => {
+			let changed = false;
+			let referenceResized = false;
+			entries.forEach((_ref) => {
+				let { target, contentRect } = _ref;
+				if (target !== floating) {
+					changed = true;
+					referenceResized = true;
+					return;
+				}
+				if (reobserveAfterReferenceResize) {
+					reobserveAfterReferenceResize = false;
+					changed = true;
+				}
+				const { width, height } = contentRect;
+				if (width !== floatingWidth || height !== floatingHeight) changed = true;
+				floatingWidth = width;
+				floatingHeight = height;
+			});
+			if (!changed) return;
+			if (resizeObserver && floating) {
 				resizeObserver.unobserve(floating);
 				cancelAnimationFrame(reobserveFrame);
 				reobserveFrame = requestAnimationFrame(() => {
 					var _resizeObserver;
 					(_resizeObserver = resizeObserver) == null || _resizeObserver.observe(floating);
 				});
+				reobserveAfterReferenceResize = referenceResized;
 			}
 			update();
 		});
@@ -561,13 +586,14 @@ function autoUpdate(reference, floating, update, options) {
 		if (floating) resizeObserver.observe(floating);
 	}
 	let frameId;
-	let prevRefRect = animationFrame ? getBoundingClientRect(reference) : null;
+	let prevRefRect = null;
+	let animationFrameStopped = false;
 	if (animationFrame) frameLoop();
 	function frameLoop() {
 		const nextRefRect = getBoundingClientRect(reference);
 		if (prevRefRect && !rectsAreEqual(prevRefRect, nextRefRect)) update();
 		prevRefRect = nextRefRect;
-		frameId = requestAnimationFrame(frameLoop);
+		if (!animationFrameStopped) frameId = requestAnimationFrame(frameLoop);
 	}
 	update();
 	return () => {
@@ -579,7 +605,10 @@ function autoUpdate(reference, floating, update, options) {
 		cleanupIo?.();
 		(_resizeObserver2 = resizeObserver) == null || _resizeObserver2.disconnect();
 		resizeObserver = null;
-		if (animationFrame) cancelAnimationFrame(frameId);
+		if (animationFrame) {
+			animationFrameStopped = true;
+			cancelAnimationFrame(frameId);
+		}
 	};
 }
 /**

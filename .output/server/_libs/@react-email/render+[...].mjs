@@ -4176,11 +4176,11 @@ function getKeysOfObject(object) {
 	return [...Object.keys(object), ...symbols];
 }
 /**
-* Does the given object have the given property.
+* Does the given object have the given own enumerable property.
 *
 * @param object - The object to test.
 * @param property - The property to test.
-* @returns Whether the object has the property.
+* @returns Whether the object has the own enumerable property.
 */
 function objectHasProperty(object, property) {
 	return typeof object === "object" && Object.prototype.propertyIsEnumerable.call(object, property);
@@ -6393,11 +6393,23 @@ function handleDeprecatedOptions(options) {
 //#endregion
 //#region node_modules/html5parser/dist/index.js
 var import_decode = require_decode();
-var SyntaxKind = /* @__PURE__ */ ((SyntaxKind2) => {
-	SyntaxKind2["Text"] = "Text";
-	SyntaxKind2["Tag"] = "Tag";
-	return SyntaxKind2;
-})(SyntaxKind || {});
+/**
+* Node kinds returned by the parser.
+*/
+var SyntaxKind = /* @__PURE__ */ function(SyntaxKind) {
+	/**
+	* Plain text content.
+	*/
+	SyntaxKind["Text"] = "Text";
+	/**
+	* HTML tag node.
+	*/
+	SyntaxKind["Tag"] = "Tag";
+	return SyntaxKind;
+}({});
+/**
+* HTML tags that do not require closing tags.
+*/
 var selfCloseTags = /* @__PURE__ */ new Set([
 	"area",
 	"base",
@@ -6424,13 +6436,22 @@ var selfCloseTags = /* @__PURE__ */ new Set([
 	"!",
 	"!--"
 ]);
+/**
+* Tags that implicitly close a previous tag of the same name.
+*/
 var noNestedTags = /* @__PURE__ */ new Set([
 	"li",
 	"option",
 	"select",
 	"textarea"
 ]);
+/**
+* Tags whose content is parsed as RCDATA.
+*/
 var rcDataTags = /* @__PURE__ */ new Set(["title", "textarea"]);
+/**
+* Tags whose content is parsed as RAWTEXT.
+*/
 var rawTextTags = /* @__PURE__ */ new Set([
 	"style",
 	"xmp",
@@ -6438,15 +6459,24 @@ var rawTextTags = /* @__PURE__ */ new Set([
 	"noembed",
 	"noframes"
 ]);
+/**
+* Tags whose content is parsed as script data.
+*/
 var scriptDataTags = /* @__PURE__ */ new Set(["script"]);
+/**
+* Tags whose content is parsed as RAWTEXT when scripting is enabled.
+*/
 var scriptingRawTextTags = /* @__PURE__ */ new Set(["noscript"]);
+/**
+* Tags whose content is parsed as plain text until EOF.
+*/
 var plainTextTags = /* @__PURE__ */ new Set(["plaintext"]);
 var state;
-var buffer;
+var buffer$1;
 var bufSize;
 var sectionStart;
-var index;
-var tokens;
+var index$1;
+var tokens$1;
 var char;
 var offset;
 var textMode;
@@ -6465,13 +6495,13 @@ var doctype = makeCodePoints("!doctype");
 function isWhiteSpace() {
 	return char === 32 || char === 10 || char === 9 || char === 9 || char === 13 || char === 12;
 }
-function init(input, options) {
+function init$1(input, options) {
 	state = 0;
-	buffer = input;
+	buffer$1 = input;
 	bufSize = input.length;
 	sectionStart = 0;
-	index = 0;
-	tokens = [];
+	index$1 = 0;
+	tokens$1 = [];
 	offset = 0;
 	textMode = 0;
 	textEndTag = void 0;
@@ -6495,9 +6525,9 @@ function activatePendingTextMode(openTagEnd) {
 	if (openTagEnd !== "/" && pendingTextMode !== 0) {
 		textMode = pendingTextMode;
 		textEndTag = makeCodePoints(pendingTextTag);
-		if (pendingTextTag === "textarea" && buffer.charCodeAt(sectionStart) === 10) {
+		if (pendingTextTag === "textarea" && buffer$1.charCodeAt(sectionStart) === 10) {
 			sectionStart++;
-			index++;
+			index$1++;
 		}
 	}
 	pendingTextMode = 0;
@@ -6511,10 +6541,13 @@ function resetTextClosingTag() {
 	sectionStart -= 2;
 	state = 0;
 }
+/**
+* Convert an HTML string into a flat token stream.
+*/
 function tokenize(input, options = {}) {
-	init(input, { scriptingEnabled: options.scriptingEnabled !== false });
-	while (index < bufSize) {
-		char = buffer.charCodeAt(index);
+	init$1(input, { scriptingEnabled: options.scriptingEnabled !== false });
+	while (index$1 < bufSize) {
+		char = buffer$1.charCodeAt(index$1);
 		switch (state) {
 			case 0:
 				parseLiteral();
@@ -6547,23 +6580,29 @@ function tokenize(input, options = {}) {
 				parseOpeningDoctype();
 				break;
 			case 10:
-				parseOpeningNormalComment();
+				parseBeforeDoctypeName();
 				break;
 			case 11:
-				parseNormalComment();
+				parseInDoctypeName();
 				break;
 			case 12:
-				parseShortComment();
+				parseOpeningNormalComment();
 				break;
 			case 13:
-				parseClosingNormalComment();
+				parseNormalComment();
 				break;
 			case 14:
+				parseShortComment();
+				break;
+			case 15:
+				parseClosingNormalComment();
+				break;
+			case 16:
 				parseClosingTag();
 				break;
-			default: unexpected();
+			default: unexpected$1();
 		}
-		index++;
+		index$1++;
 	}
 	switch (state) {
 		case 0:
@@ -6572,44 +6611,49 @@ function tokenize(input, options = {}) {
 		case 5:
 		case 6:
 		case 7:
-		case 11:
-		case 12:
 		case 13:
+		case 14:
+		case 15:
 			emitToken(0);
 			break;
 		case 2:
 			emitToken(1);
 			break;
-		case 3: break;
-		case 8:
-			emitToken(1, 12);
-			break;
-		case 9:
-			if (index - sectionStart === doctype.length) emitToken(1);
-			else {
-				emitToken(1, void 0, sectionStart + 1);
-				emitToken(0);
-			}
+		case 11:
+			emitToken(6);
 			break;
 		case 10:
-			if (index - sectionStart === 2) emitToken(1);
+		case 3: break;
+		case 8:
+			emitToken(1, 14);
+			break;
+		case 9:
+			if (index$1 - sectionStart === doctype.length) emitToken(1);
 			else {
 				emitToken(1, void 0, sectionStart + 1);
 				emitToken(0);
 			}
 			break;
-		case 14: emitToken(3);
+		case 12:
+			if (index$1 - sectionStart === 2) emitToken(1);
+			else {
+				emitToken(1, void 0, sectionStart + 1);
+				emitToken(0);
+			}
+			break;
+		case 16: emitToken(3);
 	}
-	const _tokens = tokens;
-	init("", tokenizeOptions);
+	const _tokens = tokens$1;
+	init$1("", tokenizeOptions);
 	return _tokens;
 }
-function emitToken(kind, newState = state, end = index) {
-	let value = buffer.substring(sectionStart, end);
+function emitToken(kind, newState = state, end = index$1) {
+	let value = buffer$1.substring(sectionStart, end);
 	if (kind === 1 || kind === 3) value = value.toLowerCase();
+	else if (state === 11 && kind === 6) value = value.replace(/\0/g, "�");
 	if (kind === 1) setPendingTextMode(value);
 	if (kind === 3) resetTextMode();
-	if (!((kind === 0 || kind === 4) && end === sectionStart)) tokens.push({
+	if (!((kind === 0 || kind === 4) && end === sectionStart)) tokens$1.push({
 		type: kind,
 		start: sectionStart,
 		end,
@@ -6631,24 +6675,24 @@ function parseLiteral() {
 function parseBeforeOpenTag() {
 	if (textMode !== 0) {
 		if (char === 47) {
-			state = 14;
-			sectionStart = index + 1;
+			state = 16;
+			sectionStart = index$1 + 1;
 		} else state = 0;
 		return;
 	}
 	if (char >= 97 && char <= 122 || char >= 65 && char <= 90) {
 		state = 2;
-		sectionStart = index;
+		sectionStart = index$1;
 	} else if (char === 47) {
-		state = 14;
-		sectionStart = index + 1;
+		state = 16;
+		sectionStart = index$1 + 1;
 	} else if (char === 60) emitToken(0);
 	else if (char === 33) {
 		state = 8;
-		sectionStart = index;
+		sectionStart = index$1;
 	} else if (char === 63) {
-		sectionStart = index;
-		emitToken(1, 12);
+		sectionStart = index$1;
+		emitToken(1, 14);
 	} else state = 0;
 }
 function parseOpeningTag() {
@@ -6665,7 +6709,7 @@ function parseAfterOpenTag() {
 	} else if (char === 47) emitToken(4, 7);
 	else if (char === 61) {
 		emitToken(4);
-		emitToken(5, void 0, index + 1);
+		emitToken(5, void 0, index$1 + 1);
 	} else if (char === 39) emitToken(4, 5);
 	else if (char === 34) emitToken(4, 6);
 	else if (!isWhiteSpace()) emitToken(4, 4);
@@ -6677,14 +6721,14 @@ function parseInValueNq() {
 	} else if (char === 47) emitToken(6, 7);
 	else if (char === 61) {
 		emitToken(6);
-		emitToken(5, 3, index + 1);
+		emitToken(5, 3, index$1 + 1);
 	} else if (isWhiteSpace()) emitToken(6, 3);
 }
 function parseInValueSq() {
-	if (char === 39) emitToken(7, 3, index + 1);
+	if (char === 39) emitToken(7, 3, index$1 + 1);
 }
 function parseInValueDq() {
-	if (char === 34) emitToken(8, 3, index + 1);
+	if (char === 34) emitToken(8, 3, index$1 + 1);
 }
 function parseClosingOpenTag() {
 	if (char === 62) emitToken(2);
@@ -6696,31 +6740,44 @@ function parseClosingOpenTag() {
 function parseOpeningSpecial() {
 	switch (char) {
 		case 45:
-			state = 10;
+			state = 12;
 			break;
 		case 100:
 		case 68:
 			state = 9;
 			break;
-		default: emitToken(1, 12);
+		default: emitToken(1, 14);
 	}
 }
 function parseOpeningDoctype() {
-	offset = index - sectionStart;
-	if (offset === doctype.length) if (isWhiteSpace()) emitToken(1, 3);
-	else unexpected();
-	else if (char === 62) {
+	offset = index$1 - sectionStart;
+	if (offset === doctype.length) {
+		emitToken(1, 10);
+		parseBeforeDoctypeName();
+	} else if (char === 62) {
 		emitToken(1, void 0, sectionStart + 1);
 		emitToken(0);
 		emitToken(2);
-	} else if (doctype.lower[offset] !== char && doctype.upper[offset] !== char) emitToken(1, 12, sectionStart + 1);
+	} else if (doctype.lower[offset] !== char && doctype.upper[offset] !== char) emitToken(1, 14, sectionStart + 1);
+}
+function parseBeforeDoctypeName() {
+	if (!isWhiteSpace()) {
+		emitToken(4, 11);
+		if (char === 62) emitToken(2);
+	}
+}
+function parseInDoctypeName() {
+	if (char === 62) {
+		emitToken(6);
+		emitToken(2);
+	} else if (isWhiteSpace()) emitToken(6, 3);
 }
 function parseOpeningNormalComment() {
-	if (char === 45) emitToken(1, 11, index + 1);
-	else emitToken(1, 12, sectionStart + 1);
+	if (char === 45) emitToken(1, 13, index$1 + 1);
+	else emitToken(1, 14, sectionStart + 1);
 }
 function parseNormalComment() {
-	if (char === 45) emitToken(0, 13);
+	if (char === 45) emitToken(0, 15);
 }
 function parseShortComment() {
 	if (char === 62) {
@@ -6729,17 +6786,17 @@ function parseShortComment() {
 	}
 }
 function parseClosingNormalComment() {
-	offset = index - sectionStart;
+	offset = index$1 - sectionStart;
 	if (offset === 2) if (char === 62) emitToken(2);
 	else if (char === 45) emitToken(0, void 0, sectionStart + 1);
-	else state = 11;
-	else if (char !== 45) state = 11;
+	else state = 13;
+	else if (char !== 45) state = 13;
 }
 function parseClosingTag() {
-	offset = index - sectionStart;
+	offset = index$1 - sectionStart;
 	if (textMode !== 0) {
 		const endTag = textEndTag;
-		if (!endTag) unexpected();
+		if (!endTag) unexpected$1();
 		if (char === 60) {
 			resetTextClosingTag();
 			emitToken(0, 1);
@@ -6749,54 +6806,63 @@ function parseClosingTag() {
 		else if (!isWhiteSpace()) resetTextClosingTag();
 	} else if (char === 62) emitToken(3);
 }
-function unexpected() {
-	throw new SyntaxError(`Unexpected token "${buffer.charAt(index)}" at ${index} when parse ${state}`);
+function unexpected$1() {
+	throw new SyntaxError(`Unexpected token "${buffer$1.charAt(index$1)}" at ${index$1} when parse ${state}`);
 }
+/**
+* Build cumulative line ending offsets for source position lookup.
+*/
 function getLineRanges(input) {
 	return input.split("\n").reduce((arr, line) => {
 		arr.push(line.length + 1 + arr[arr.length - 1]);
 		return arr;
 	}, [0]);
 }
-function getPosition(ranges, offset2) {
+/**
+* Convert a source offset to one-based line and column coordinates.
+*/
+function getPosition(ranges, offset) {
 	let line = NaN;
 	let column = NaN;
-	for (let i = 1; i < ranges.length; i++) if (ranges[i] > offset2) {
+	for (let i = 1; i < ranges.length; i++) if (ranges[i] > offset) {
 		line = i;
-		column = offset2 - ranges[i - 1] + 1;
+		column = offset - ranges[i - 1] + 1;
 		break;
 	}
 	return [line, column];
 }
-function visit(node2, parent, index3, options) {
-	options.enter && options.enter(node2, parent, index3);
-	if (node2.type === "Tag" && Array.isArray(node2.body)) for (let i = 0; i < node2.body.length; i++) visit(node2.body[i], node2, i, options);
-	options.leave && options.leave(node2, parent, index3);
+function visit(node, parent, index, options) {
+	options.enter && options.enter(node, parent, index);
+	if (node.type === "Tag" && Array.isArray(node.body)) for (let i = 0; i < node.body.length; i++) visit(node.body[i], node, i, options);
+	options.leave && options.leave(node, parent, index);
 }
+/**
+* Traverse an AST depth-first.
+*/
 function walk(ast, options) {
 	for (let i = 0; i < ast.length; i++) visit(ast[i], void 0, i, options);
 }
-var index2;
+var index;
 var count;
-var tokens2;
+var tokens;
 var tagChain;
 var nodes;
 var token;
 var node;
-var buffer2;
+var buffer;
 var lines;
 var parseOptions;
-function init2(input, options) {
+function init(input, options) {
 	if (input === void 0) {
 		count = 0;
-		tokens2.length = 0;
-		buffer2 = "";
+		tokens.length = 0;
+		buffer = "";
 	} else {
-		tokens2 = tokenize(input, { scriptingEnabled: options?.scriptingEnabled });
-		count = tokens2.length;
-		buffer2 = input;
+		tokens = tokenize(input, { scriptingEnabled: options?.scriptingEnabled });
+		count = tokens.length;
+		buffer = input;
 	}
-	index2 = 0;
+	index = 0;
 	tagChain = void 0;
 	nodes = [];
 	token = void 0;
@@ -6836,14 +6902,14 @@ function createTag() {
 		type: "Tag",
 		open: createLiteral(token.start - 1),
 		name: token.value,
-		rawName: buffer2.substring(token.start, token.end),
+		rawName: buffer.substring(token.start, token.end),
 		attributes: [],
 		attributeMap: void 0,
 		body: null,
 		close: null
 	};
 }
-function createAttribute() {
+function createAttribute$1() {
 	return {
 		start: token.start,
 		end: token.end,
@@ -6863,8 +6929,8 @@ function appendLiteral(_node = node) {
 	_node.value += token.value;
 	_node.end = token.end;
 }
-function unexpected2() {
-	if (lines === void 0) lines = getLineRanges(buffer2);
+function unexpected() {
+	if (lines === void 0) lines = getLineRanges(buffer);
 	const [line, column] = getPosition(lines, token.start);
 	throw new Error(`Unexpected token "${token.value}(${token.type})" at [${line},${column}]` + (tagChain ? ` when parsing tag: ${JSON.stringify(tagChain.tag.name)}.` : ""));
 }
@@ -6873,20 +6939,20 @@ function buildAttributeMap(tag) {
 	for (const attr of tag.attributes) tag.attributeMap[attr.name.value] = attr;
 }
 function parseOpenTag() {
-	let state2 = 0;
+	let state = 0;
 	let attr = void 0;
 	const tag = createTag();
 	pushNode(tag);
 	if (tag.name === "" || tag.name === "!" || tag.name === "!--") {
 		tag.open.value = "<" + tag.open.value;
-		if (index2 === count) return;
+		if (index === count) return;
 		else {
-			token = tokens2[++index2];
+			token = tokens[++index];
 			if (token.type !== 2) {
 				node = createLiteral();
 				tag.body = [node];
-				while (++index2 < count) {
-					token = tokens2[index2];
+				while (++index < count) {
+					token = tokens[index];
 					if (token.type === 2) {
 						node = void 0;
 						break;
@@ -6899,44 +6965,44 @@ function parseOpenTag() {
 		}
 		return;
 	}
-	while (++index2 < count) {
-		token = tokens2[index2];
+	while (++index < count) {
+		token = tokens[index];
 		if (token.type === 2) {
 			tag.end = tag.open.end = token.end + 1;
-			tag.open.value = buffer2.substring(tag.open.start, tag.open.end);
+			tag.open.value = buffer.substring(tag.open.start, tag.open.end);
 			if (token.value === "" && !selfCloseTags.has(tag.name)) {
 				tag.body = [];
 				pushTagChain(tag);
 			} else tag.body = void 0;
 			break;
-		} else if (state2 === 0) {
+		} else if (state === 0) {
 			if (token.type !== 4) {
-				attr = createAttribute();
-				state2 = 1;
+				attr = createAttribute$1();
+				state = 1;
 				tag.attributes.push(attr);
 			}
-		} else if (state2 === 1) if (token.type === 4) state2 = 2;
-		else if (token.type === 5) state2 = 3;
+		} else if (state === 1) if (token.type === 4) state = 2;
+		else if (token.type === 5) state = 3;
 		else appendLiteral(attr.name);
-		else if (state2 === 2) {
-			if (token.type !== 4) if (token.type === 5) state2 = 3;
+		else if (state === 2) {
+			if (token.type !== 4) if (token.type === 5) state = 3;
 			else {
-				attr = createAttribute();
-				state2 = 1;
+				attr = createAttribute$1();
+				state = 1;
 				tag.attributes.push(attr);
 			}
-		} else if (state2 === 3) {
+		} else if (state === 3) {
 			if (token.type !== 4) {
 				attr.value = createAttributeValue();
-				if (token.type === 6) state2 = 4;
+				if (token.type === 6) state = 4;
 				else {
 					attr.end = attr.value.end;
-					state2 = 0;
+					state = 0;
 				}
 			}
 		} else if (token.type === 4) {
 			attr.end = attr.value.end;
-			state2 = 0;
+			state = 0;
 		} else appendLiteral(attr.value);
 	}
 }
@@ -6947,19 +7013,22 @@ function parseCloseTag() {
 		_context = _context.parent;
 	}
 	if (!_context) return;
-	_context.tag.close = createLiteral(token.start - 2, token.end + 1, buffer2.substring(token.start - 2, token.end + 1));
+	_context.tag.close = createLiteral(token.start - 2, token.end + 1, buffer.substring(token.start - 2, token.end + 1));
 	_context.tag.end = _context.tag.close.end;
 	_context = _context.parent;
 	tagChain = _context;
 }
+/**
+* Parse an HTML string into an AST.
+*/
 function parse(input, options) {
-	init2(input, {
+	init(input, {
 		setAttributeMap: false,
 		scriptingEnabled: true,
 		...options
 	});
-	while (index2 < count) {
-		token = tokens2[index2];
+	while (index < count) {
+		token = tokens[index];
 		switch (token.type) {
 			case 0:
 				if (!node) {
@@ -6975,15 +7044,15 @@ function parse(input, options) {
 				node = void 0;
 				parseCloseTag();
 				break;
-			default: unexpected2();
+			default: unexpected();
 		}
-		index2++;
+		index++;
 	}
 	const _nodes = nodes;
-	if (parseOptions?.setAttributeMap) walk(_nodes, { enter(node2) {
-		if (node2.type === "Tag") buildAttributeMap(node2);
+	if (parseOptions?.setAttributeMap) walk(_nodes, { enter(node) {
+		if (node.type === "Tag") buildAttributeMap(node);
 	} });
-	init2();
+	init();
 	return _nodes;
 }
 //#endregion

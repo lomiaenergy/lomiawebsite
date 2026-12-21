@@ -552,10 +552,12 @@ var Cookies = class {
 					if (domain.length && domain.charAt(0) !== ".") domain = "." + domain;
 					cookie.domain = domain;
 					break;
-				case "max-age":
-					cookie.expires = new Date(Date.now() + (Number(value) || 0) * 1e3);
+				case "max-age": {
+					const delta = Number(value) || 0;
+					cookie.expires = delta > 0 ? new Date(Date.now() + delta * 1e3) : /* @__PURE__ */ new Date(0);
 					hasMaxAge = true;
 					break;
+				}
 				case "secure":
 					cookie.secure = true;
 					break;
@@ -660,7 +662,7 @@ var Cookies = class {
 //#endregion
 //#region node_modules/nodemailer/dist/esm/package-info.js
 var name = "nodemailer";
-var version = "10.6.7";
+var version = "10.6.9";
 var homepage = "https://nodemailer.com/";
 //#endregion
 //#region node_modules/nodemailer/dist/esm/errors.js
@@ -1266,6 +1268,43 @@ var getLogger = (options, defaults) => {
 	return response;
 };
 /**
+* Percent-decodes a value the way the URL Standard does for the body of a data: URL: every
+* valid %XX escape is the byte it names and everything else is the UTF-8 encoding of the text.
+* An escape stands for a byte, not for UTF-8 text, so 'caf%E9' is the latin1 'caf\xE9' that
+* fetch() returns, where decodeURIComponent() throws. A '%' that does not start a valid
+* escape stays as it is.
+*
+* @param value Value to decode
+* @return The decoded bytes
+*/
+function percentDecode(value) {
+	const input = Buffer.from(value);
+	if (!value.includes("%")) return input;
+	let length = 0;
+	for (let i = 0; i < input.length; i++) {
+		if (input[i] === 37 && i + 2 < input.length) {
+			const high = hexValue(input[i + 1]);
+			const low = high >= 0 ? hexValue(input[i + 2]) : -1;
+			if (low >= 0) {
+				input[length++] = high * 16 + low;
+				i += 2;
+				continue;
+			}
+		}
+		input[length++] = input[i];
+	}
+	return input.subarray(0, length);
+}
+/**
+* @param code A byte
+* @return The value of the byte as a hex digit, -1 if it is none
+*/
+function hexValue(code) {
+	if (code >= 48 && code <= 57) return code - 48;
+	if (code >= 65 && code <= 70) return code - 65 + 10;
+	return code >= 97 && code <= 102 ? code - 97 + 10 : -1;
+}
+/**
 * Wrapper for creating a callback that either resolves or rejects a promise
 * based on input
 *
@@ -1310,14 +1349,8 @@ var parseDataURI = (uri) => {
 	}
 	let bufferData;
 	try {
-		if (encoding === "base64") {
-			const base64Data = data.includes("%") ? data.replace(/%([0-9a-f]{2})/gi, (match, hex) => String.fromCharCode(parseInt(hex, 16))) : data;
-			bufferData = Buffer.from(base64Data, "base64");
-		} else try {
-			bufferData = Buffer.from(decodeURIComponent(data));
-		} catch (_decodeError) {
-			bufferData = Buffer.from(data);
-		}
+		if (encoding !== "base64") bufferData = percentDecode(data);
+		else bufferData = Buffer.from(data.includes("%") ? percentDecode(data).toString("latin1") : data, "base64");
 	} catch (_bufferError) {
 		bufferData = Buffer.alloc(0);
 	}
@@ -1523,6 +1556,7 @@ function createDefaultLogger(levels) {
 	return logger;
 }
 var URL_PARSER_UNSAFE = /[/\\?#%\x00-\x20\x7F]/;
+var NON_ASCII = /[^\x00-\x7F]/;
 var MAX_DOMAIN_LENGTH = 253;
 var MAX_LABEL_LENGTH = 63;
 /**
@@ -1551,9 +1585,10 @@ function exceedsDomainLimits(domain) {
 * U+00AD in 'compa\u00ADny.com' encoded to 'xn--company-pka.com' where a validator reads
 * 'company.com', which let an allow-listed domain be checked and a different one mailed.
 *
-* Anything the URL parser does not accept as a hostname, an address literal such as
-* '[127.0.0.1]' included, comes back empty and falls through to the bundled codec, which
-* leaves those as they were supplied apart from lowercasing them.
+* Anything the URL parser does not accept as a hostname comes back empty. An ASCII value, an
+* address literal such as '[127.0.0.1]' included, falls through to the bundled codec, which
+* leaves it as it was supplied apart from lowercasing it. A non-ASCII value is returned as
+* supplied, because the codec would encode it into an A-label no conformant reader produces.
 *
 * The mapper gets the domain as supplied, since UTS-46 does its own case mapping and
 * toLowerCase() differs from it: it turns U+1E9E into U+00DF where Node 20 and 22 map it
@@ -1565,12 +1600,14 @@ function exceedsDomainLimits(domain) {
 * @return Encoded domain
 */
 function normalizeDomain(domain, toUnicode$1) {
-	if (typeof urllib.domainToASCII === "function" && typeof urllib.domainToUnicode === "function" && !URL_PARSER_UNSAFE.test(domain)) {
+	const hasMapper = typeof urllib.domainToASCII === "function" && typeof urllib.domainToUnicode === "function";
+	if (hasMapper && !URL_PARSER_UNSAFE.test(domain)) {
 		const ascii = urllib.domainToASCII(domain);
 		const mapped = ascii && toUnicode$1 ? urllib.domainToUnicode(ascii) : ascii;
 		if (mapped) return mapped;
 	}
 	domain = domain.toLowerCase();
+	if (hasMapper && NON_ASCII.test(domain)) return domain;
 	if (exceedsDomainLimits(domain)) return domain;
 	return toUnicode$1 ? toUnicode(domain) : toASCII(domain);
 }
@@ -5004,6 +5041,11 @@ var TOKEN_ESCAPES = 8;
 /** The text run opens on a character an escaping backslash in front of it has escaped */
 var TOKEN_STARTS_ESCAPED = 16;
 /**
+* The value of a text run outside quoted strings and comments has a control character or a
+* line break that is no fold in its interior, which the value leaves out or reads as a space
+*/
+var TOKEN_BROKEN = 32;
+/**
 * The tokens of an address field, kept as offsets into it.
 *
 * Every token used to be an object of its own, an operator for every ',' and a value string
@@ -5080,6 +5122,12 @@ var TokenList = class {
 		return (this.slots[index * 3] & TOKEN_NO_BREAK) !== 0;
 	}
 	/**
+	* Whether the value of a text run is joined across a character that ended it, see TOKEN_BROKEN
+	*/
+	broken(index) {
+		return (this.slots[index * 3] & TOKEN_BROKEN) !== 0;
+	}
+	/**
 	* Value of a token
 	*/
 	value(index) {
@@ -5127,6 +5175,53 @@ function _quoteLocalPart(address) {
 	const user = address.substr(0, lastAt);
 	if (/^[^\s"(),:;<>@[\\\]]+$/.test(user) || /^"(?:[^"\\]|\\[\s\S])*"$/.test(user)) return address;
 	return "\"" + user.replace(/["\\]/g, "\\$&") + "\"@" + address.substr(lastAt + 1);
+}
+/**
+* Counts the '@' of an unquoted value that an addr-spec could split at, per stretch without
+* whitespace, leaving out those inside a domain literal, which dtext allows ('a@[x@evil.com]').
+* Whitespace parts the stretches: two mailboxes with whitespace between them are read in
+* _handleAddress, the same one written twice included.
+*
+* @param value Unquoted text
+* @param ats How many such '@' the stretch the value continues already holds
+* @param afterAt Whether that stretch ends in an '@', so that a '[' the value opens with starts a literal
+* @return The count for the stretch the value ends in, or -1 once any stretch holds a second one
+*/
+function _countAddrSpecAts(value, ats, afterAt) {
+	let literal = false;
+	for (let i = 0; i < value.length; i++) {
+		const code = value.charCodeAt(i);
+		if (literal) literal = code !== 93;
+		else if (code === 91 && afterAt) literal = true;
+		else if (code === 64) {
+			if (++ats > 1) return -1;
+			afterAt = true;
+		} else if (_isSpaceCode(code)) ats = 0;
+		else afterAt = false;
+	}
+	return ats;
+}
+/**
+* Whether the local part of an address holds an '@' outside a quoted string.
+*
+* An unquoted '@' is no part of a local part, so 'a@b.com@c.com', or 'a@b.com\@c.com' with
+* a backslash that escapes nothing outside quotes, names no single mailbox. It used to be
+* split at the last '@' and delivered to c.com, while a reader taking the first '@' approves
+* b.com and Python's email package reads a@b.com or nothing (GHSA-x4pp-6hmm-9gm8).
+*
+* @param address Address as written, quotes included
+* @return true when the local part holds an unquoted '@'
+*/
+function _localHoldsAt(address) {
+	const at = _domainAt(address);
+	let quoted = false;
+	for (let i = 0; i < at; i++) {
+		const chr = address.charAt(i);
+		if (quoted && chr === "\\") i++;
+		else if (chr === "\"") quoted = !quoted;
+		else if (chr === "@" && !quoted) return true;
+	}
+	return false;
 }
 /**
 * Reached for every parsed address, so it is built once rather than per call.
@@ -5198,7 +5293,32 @@ function _isFoldingSpaceCode(code) {
 */
 function _isFoldingGap(str, from, to) {
 	for (let i = from; i < to; i++) if (!_isFoldingSpaceCode(str.charCodeAt(i))) return false;
-	return true;
+	return !_hasHardBreak(str, from, to);
+}
+/**
+* Checks a stretch of the field for a character that ends a header line or that a reader
+* keeps where the values here leave it out: a C0 control other than HTAB, or a line break
+* that no SP or HTAB follows. A line break is folding whitespace only as part of a fold
+* (RFC 5322 3.2.2), a bare one ends the field for a reader of the header, so joining a domain
+* across it, 'victim@example.com<CR><LF>.attacker.net', names a domain that reader never sees
+* (GHSA-x4pp-6hmm-9gm8). A control character is left out of the value, which glued the labels
+* on either side of it together the same way.
+*
+* @param str The field
+* @param from Offset of the first character
+* @param to Offset just past the last one
+* @return true if the stretch holds such a character
+*/
+function _hasHardBreak(str, from, to) {
+	for (let i = from; i < to; i++) {
+		const code = str.charCodeAt(i);
+		if (code === 13 || code === 10) {
+			const next = code === 13 && str.charCodeAt(i + 1) === 10 ? i + 2 : i + 1;
+			if (next >= to || str.charCodeAt(next) !== 32 && str.charCodeAt(next) !== 9) return true;
+			i = next;
+		} else if (code < 32 && code !== 9) return true;
+	}
+	return false;
 }
 /**
 * Checks for a character the value of a text run is trimmed of, or leaves out: whitespace,
@@ -5617,15 +5737,21 @@ function _collectAddressParts(tokens, from, to) {
 		textEndsDot: [],
 		quotedLocalAt: [],
 		ambiguous: false,
-		atAfterAddress: false
+		atAfterAddress: false,
+		quotedAtGlued: false,
+		textBroken: false,
+		textSecondAt: false
 	};
 	let insideQuotes = false;
 	let commentGlued = false;
 	let lastTextPureQuoted = false;
 	let lastTextHasAt = false;
 	let lastTextOpen = false;
+	let lastTextAts = 0;
+	let angleHeldAddress = true;
 	let gapFrom = 0;
 	let gapsFolding = true;
+	let textEnd = 0;
 	const lastChars = {
 		address: "",
 		comment: "",
@@ -5640,6 +5766,7 @@ function _collectAddressParts(tokens, from, to) {
 				state = "address";
 				insideQuotes = false;
 				lastTextOpen = false;
+				angleHeldAddress = false;
 				break;
 			case "(":
 				if (!(prevOperator === ")" && prevNoBreak)) commentGlued = state === "text" && lastTextOpen && _isAtextCode(lastChars.text.charCodeAt(0)) && _isAtextCode(tokens.str.charCodeAt(tokens.contentStart(i) - 1));
@@ -5659,15 +5786,33 @@ function _collectAddressParts(tokens, from, to) {
 				else gapFrom = tokens.contentEnd(i);
 		}
 		else {
-			const opensAfterEmptyQuotedString = prevOperator === "\"" && prevNoBreak && i > from + 1 && tokens.operatorAt(i - 2) === "\"";
+			const emptyPairOpener = prevNoBreak && i > from + 1 ? tokens.operatorAt(i - 2) : "";
+			const opensAfterEmptyQuotedString = prevOperator === "\"" && emptyPairOpener === "\"";
+			if (state === "text" && !insideQuotes && lastTextHasAt && (opensAfterEmptyQuotedString || prevOperator === ">" && prevNoBreak && !angleHeldAddress)) data.ambiguous = true;
+			if (state === "address" && !angleHeldAddress) angleHeldAddress = _stripAddressComments(value).address !== "";
+			if (tokens.broken(i)) if (state === "address") data.ambiguous = true;
+			else data.textBroken = true;
 			const parts = data[state];
 			const valueAt = value.indexOf("@");
 			const secondAt = lastTextHasAt && prevOperator === ")" && valueAt >= 0;
-			const joinsDomain = !secondAt && lastTextOpen && lastTextHasAt && prevOperator === ")" && (lastChars.text === "." || value.charAt(0) === ".") && gapsFolding && _isFoldingGap(tokens.str, gapFrom, tokens.contentStart(i));
+			const foldingGaps = gapsFolding && _isFoldingGap(tokens.str, gapFrom, tokens.contentStart(i));
+			const domainDot = !secondAt && lastTextOpen && lastTextHasAt && prevOperator === ")" && (lastChars.text === "." || value.charAt(0) === ".");
 			const localDot = lastChars.text === "." || value.charAt(0) === ".";
-			const joinsLocal = state === "text" && !insideQuotes && lastTextOpen && !lastTextHasAt && prevOperator === ")" && localDot && valueAt >= 0 && gapsFolding && _isFoldingGap(tokens.str, gapFrom, tokens.contentStart(i));
+			const localJoin = state === "text" && !insideQuotes && lastTextOpen && !lastTextHasAt && prevOperator === ")" && localDot && valueAt >= 0;
+			const crossesBreak = (domainDot || localJoin) && _hasHardBreak(tokens.str, textEnd, tokens.contentStart(i));
+			if (crossesBreak) data.textBroken = true;
+			const joinsDomain = domainDot && foldingGaps && !crossesBreak;
+			const joinsLocal = localJoin && foldingGaps && !crossesBreak;
 			if (state === "text" && !insideQuotes && commentGlued && lastTextOpen && !lastTextHasAt && prevOperator === ")" && prevNoBreak && !localDot && valueAt > 0 && _isAtextCode(value.charCodeAt(0))) data.ambiguous = true;
 			const joins = joinsDomain || joinsLocal || !secondAt && prevNoBreak && parts.length > 0 && (prevOperator !== ")" || lastChars[state] === "@" || value.charAt(0) === "@");
+			if (joins && state === "text" && !insideQuotes && lastTextPureQuoted && valueAt < 0 && data.text[data.text.length - 1].indexOf("@") >= 0) data.quotedAtGlued = true;
+			if (state === "text" && !insideQuotes) {
+				lastTextAts = _countAddrSpecAts(value, joins ? lastTextAts : 0, joins && lastChars.text === "@");
+				if (lastTextAts < 0) {
+					data.textSecondAt = true;
+					lastTextAts = 0;
+				}
+			} else if (state === "text" && !joins) lastTextAts = 0;
 			if (joins) {
 				const last = data[state].length - 1;
 				if (state === "text" && !insideQuotes) {
@@ -5695,6 +5840,7 @@ function _collectAddressParts(tokens, from, to) {
 				lastTextHasAt = joins && lastTextHasAt || !insideQuotes && valueAt >= 0;
 				lastTextOpen = true;
 				gapFrom = tokens.contentEnd(i);
+				textEnd = gapFrom;
 				gapsFolding = true;
 			}
 		}
@@ -5725,7 +5871,7 @@ function _groupName(tokens, from, to) {
 }
 /**
 * The text of one entry of an address list as it stands in the field, with its whitespace
-* collapsed
+* collapsed and its control characters left out
 *
 * @param tokens Tokens of the whole address list
 * @param from Index of the first token of the entry
@@ -5733,7 +5879,7 @@ function _groupName(tokens, from, to) {
 * @return The text of the entry
 */
 function _entryText(tokens, from, to) {
-	return tokens.str.slice(tokens.contentStart(from), tokens.contentEnd(to - 1)).replace(/\s+/g, " ");
+	return tokens.str.slice(tokens.contentStart(from), tokens.contentEnd(to - 1)).replace(/[\x00-\x08\x0e-\x1f]+/g, "").replace(/\s+/g, " ");
 }
 /**
 * Converts tokens for a single address into an address object
@@ -5753,11 +5899,13 @@ function _handleAddress(tokens, from, to) {
 	for (const part of data.address) {
 		const stripped = _stripAddressComments(part);
 		noMailbox = noMailbox || stripped.ambiguous;
+		if (addressParts.length && part.indexOf("@") >= 0 && (stripped.address !== addressParts[0] || stripped.comments.some((text) => text.indexOf("@") >= 0))) noMailbox = true;
 		for (const comment of stripped.comments) addressComments.push(comment);
 		if (stripped.address) addressParts.push(stripped.address);
 	}
 	data.address = addressParts;
 	const fromText = !data.address.length && data.text.length > 0 && !textFromComment;
+	noMailbox = noMailbox || fromText && (data.quotedAtGlued || data.textBroken || data.textSecondAt);
 	let addressRun = -1;
 	if (fromText) {
 		const candidates = data.text.map((part) => _collapseAtSpacing(part));
@@ -5789,7 +5937,8 @@ function _handleAddress(tokens, from, to) {
 						addressRun = i;
 						extracted = true;
 						remainder = part.slice(0, at) + " " + part.slice(at + match[0].length);
-						noMailbox = noMailbox || part.slice(0, at).trimEnd().endsWith(".");
+						const before = part.slice(0, at).trimEnd();
+						noMailbox = noMailbox || before.endsWith(".") || !before && i > 0 && data.textEndsDot[i - 1];
 					}
 				}
 				data.text[i] = remainder.trim();
@@ -5807,6 +5956,14 @@ function _handleAddress(tokens, from, to) {
 	}
 	if (data.address.length > 1) data.text = data.text.concat(data.address.splice(1));
 	const addressFromQuotedText = !data.address.length && data.textWasQuoted.some((wasQuoted) => wasQuoted);
+	if (addressFromQuotedText) {
+		let lastAt = -1;
+		data.text.forEach((part, k) => {
+			if (part.indexOf("@") >= 0) lastAt = k;
+		});
+		const next = lastAt >= 0 ? data.text[lastAt + 1] : void 0;
+		if (next !== void 0 && (data.text[lastAt].trimEnd().endsWith(".") || next.trimStart().startsWith("."))) noMailbox = true;
+	}
 	data.text = data.text.join(" ");
 	data.address = data.address.join(" ");
 	if (addressFromQuotedText && data.text.indexOf("@") >= 0) {
@@ -5818,6 +5975,7 @@ function _handleAddress(tokens, from, to) {
 		data.text = addressComments.join(" ");
 		textFromComment = true;
 	}
+	noMailbox = noMailbox || _localHoldsAt(data.address || (textFromComment ? "" : data.text));
 	if (noMailbox) return {
 		address: "",
 		name: _entryText(tokens, from, to)
@@ -5877,13 +6035,14 @@ var Tokenizer = class {
 		const slots = list.slots;
 		let kept = 0;
 		for (let i = 0, count = list.length; i < count; i++) {
-			const kind = slots[i * 3];
+			let kind = slots[i * 3];
 			let start = slots[i * 3 + 1];
 			let end = slots[i * 3 + 2];
 			if (kind & TOKEN_DIRTY) {
 				const value = this._cleanValue(start, end, kind).trim();
 				if (!value) continue;
 				list.cleaned.set(kept, value);
+				if (!(kind & TOKEN_ESCAPES) && _hasHardBreak(str, list.contentStart(i), list.contentEnd(i))) kind |= TOKEN_BROKEN;
 			} else if (!(kind & TOKEN_OPERATOR)) {
 				while (start < end && _isSpaceCode(str.charCodeAt(start))) start++;
 				while (end > start && _isSpaceCode(str.charCodeAt(end - 1))) end--;
@@ -11774,6 +11933,12 @@ var services = {
 	"SendPulse": {
 		"description": "SendPulse",
 		"host": "smtp-pulse.com",
+		"port": 465,
+		"secure": true
+	},
+	"Sequenzy": {
+		"description": "Sequenzy",
+		"host": "smtp.sequenzy.com",
 		"port": 465,
 		"secure": true
 	},

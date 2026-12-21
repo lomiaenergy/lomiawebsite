@@ -80,6 +80,25 @@ var FastURL = /* @__PURE__ */ (() => {
 		sort() {
 			this.#mutable().sort();
 		}
+		forEach(callback, thisArg) {
+			if (typeof callback !== "function") throw new TypeError("URLSearchParams.forEach requires a callback");
+			let params = this._params;
+			let entries = params.entries();
+			let visited = 0;
+			for (let next = entries.next(); !next.done; next = entries.next()) {
+				visited++;
+				Reflect.apply(callback, thisArg, [
+					next.value[1],
+					next.value[0],
+					this
+				]);
+				if (this.#params !== params) {
+					params = this.#params;
+					entries = params.entries();
+					for (let i = 0; i < visited; i++) entries.next();
+				}
+			}
+		}
 	};
 	lazyInherit(FastURLSearchParams.prototype, NativeSearchParams.prototype, "_params");
 	Object.setPrototypeOf(FastURLSearchParams.prototype, NativeSearchParams.prototype);
@@ -157,7 +176,7 @@ var FastURL = /* @__PURE__ */ (() => {
 				const url = this.href;
 				this.#search = queryIndex === -1 || queryIndex === url.length - 1 ? "" : url.slice(queryIndex);
 			}
-			return this.#search;
+			return this.#search === "?" ? "" : this.#search;
 		}
 		get searchParams() {
 			if (this.#searchParams) return this.#searchParams;
@@ -214,20 +233,78 @@ function withHeaders(init, headers) {
 	};
 }
 function disposeBody(body) {
-	if (body instanceof ReadableStream) body.cancel().catch(() => {});
+	if (body instanceof ReadableStream) disposeWebStream(body);
 	else if (typeof body?.pipe === "function") if (typeof body.destroy === "function") {
 		body.on?.("error", () => {});
 		body.destroy();
 	} else body.abort?.();
 }
+var iterableStreams = /* @__PURE__ */ new WeakSet();
+function disposeWebStream(stream) {
+	if (stream.locked || iterableStreams.has(stream) || getControllerState(stream)?.highWaterMark !== 0) {
+		stream.cancel().catch(() => {});
+		return;
+	}
+	const reader = stream.getReader();
+	reader.read().catch(() => {});
+	setImmediate(() => {
+		const controller = getInternalState(stream)?.controller;
+		ignoreNextCall(controller, "enqueue");
+		ignoreNextCall(controller, "close");
+		reader.cancel().catch(() => {});
+	});
+}
+function ignoreNextCall(controller, method) {
+	Object.defineProperty(controller, method, {
+		configurable: true,
+		value: () => {
+			delete controller[method];
+		}
+	});
+}
+function getInternalState(target) {
+	const kState = Object.getOwnPropertySymbols(target).find((s) => s.description === "kState");
+	return kState && target[kState];
+}
+function getControllerState(stream) {
+	const controller = getInternalState(stream)?.controller;
+	return controller && getInternalState(controller);
+}
+function iterableToWeb(source) {
+	const iterator = source[Symbol.asyncIterator]();
+	let cancelled = false;
+	const stream = new ReadableStream({
+		async pull(controller) {
+			let chunk;
+			do {
+				const { done, value } = await iterator.next();
+				if (cancelled) return;
+				if (done) {
+					controller.close();
+					return;
+				}
+				chunk = value instanceof Uint8Array ? value : Buffer.from(value);
+			} while (chunk.byteLength === 0);
+			controller.enqueue(chunk);
+		},
+		async cancel() {
+			cancelled = true;
+			disposeBody(source);
+			await iterator.return?.();
+		}
+	}, { highWaterMark: 0 });
+	iterableStreams.add(stream);
+	return stream;
+}
 var NodeResponse = /* @__PURE__ */ (() => {
 	const NativeResponse = getNativeClass(kNativeResponse, globalThis.Response);
+	const isBun = !!globalThis.Bun;
 	class NodeResponse {
 		#body;
 		#init;
 		#headers;
 		#response;
-		#contentLength;
+		#derived;
 		constructor(body, init) {
 			if (init) validateInit(init);
 			this.#body = body;
@@ -278,10 +355,12 @@ var NodeResponse = /* @__PURE__ */ (() => {
 				if (abort) stream.once("close", () => abort());
 				body = stream;
 			}
-			if (typeof body === "string") this.#contentLength = Buffer.byteLength(body);
-			else if (body instanceof ArrayBuffer || body instanceof Uint8Array || body instanceof DataView) this.#contentLength = body.byteLength;
-			else if (body instanceof Blob) this.#contentLength = body.size;
+			if (typeof body?.[Symbol.asyncIterator] === "function" && !(body instanceof ReadableStream) && !Readable.isDisturbed(body)) body = iterableToWeb(body);
+			if (typeof body === "string") this.#derived = { length: Buffer.byteLength(body) };
+			else if (body instanceof ArrayBuffer || body instanceof Uint8Array || body instanceof DataView) this.#derived = { length: body.byteLength };
+			else if (body instanceof Blob) this.#derived = { length: body.size };
 			this.#response = new NativeResponse(body, this.#headers ? withHeaders(this.#init, this.#headers) : this.#init);
+			if (isBun && !this.#response.headers.has("content-type") && typeof body === "string") this.#derived.type = "text/plain;charset=UTF-8";
 			this.#init = void 0;
 			this.#headers = void 0;
 			this.#body = void 0;
@@ -290,11 +369,13 @@ var NodeResponse = /* @__PURE__ */ (() => {
 		_withHeaders(headers, nullBody) {
 			const body = this.#response ? this.#response.body : this.#body;
 			if (nullBody) disposeBody(body);
-			return new NodeResponse(nullBody ? null : body, {
+			const copy = new NodeResponse(nullBody ? null : body, {
 				status: this.status,
 				statusText: this.statusText,
 				headers
 			});
+			if (!nullBody && this.#derived?.type) copy.#derived = { type: this.#derived.type };
+			return copy;
 		}
 		_toNodeResponse() {
 			const status = this.status;
@@ -304,10 +385,13 @@ var NodeResponse = /* @__PURE__ */ (() => {
 			let contentLength;
 			if (this.#response) {
 				body = this.#response.body;
-				if (!this.#response.bodyUsed) contentLength = this.#contentLength;
+				contentType = this.#derived?.type;
+				if (!this.#response.bodyUsed) contentLength = this.#derived?.length;
 			} else if (this.#body != null && isNullBodyStatus(status)) disposeBody(this.#body);
-			else if (this.#body != null) if (this.#body instanceof ReadableStream) body = this.#body;
-			else if (typeof this.#body === "string") {
+			else if (this.#body != null) if (this.#body instanceof ReadableStream) {
+				body = this.#body;
+				contentType = this.#derived?.type;
+			} else if (typeof this.#body === "string") {
 				body = this.#body;
 				contentType = "text/plain; charset=UTF-8";
 				contentLength = Buffer.byteLength(this.#body);
@@ -331,19 +415,21 @@ var NodeResponse = /* @__PURE__ */ (() => {
 			const headerEntries = this.#response?.headers || this.#headers || (initHeaders ? Array.isArray(initHeaders) ? initHeaders : initHeaders?.entries ? initHeaders.entries() : Object.entries(initHeaders) : void 0);
 			let hasContentTypeHeader;
 			let hasContentLength;
+			let hasTransferEncoding;
 			if (headerEntries) for (const [key, value] of headerEntries) {
 				const lowerKey = typeof key === "string" ? key.toLowerCase() : String(key);
 				if (Array.isArray(value)) for (const v of value) headers.push(lowerKey, v);
 				else headers.push(lowerKey, value);
 				if (lowerKey === "content-type") hasContentTypeHeader = true;
 				else if (lowerKey === "content-length") hasContentLength = true;
+				else if (lowerKey === "transfer-encoding") hasTransferEncoding = true;
 			}
 			if (contentType && !hasContentTypeHeader) headers.push("content-type", contentType);
-			if (contentLength != null && !hasContentLength) headers.push("content-length", String(contentLength));
+			if (contentLength != null && !hasContentLength && !hasTransferEncoding) headers.push("content-length", String(contentLength));
 			this.#init = void 0;
 			this.#headers = void 0;
 			this.#response = void 0;
-			this.#contentLength = void 0;
+			this.#derived = void 0;
 			this.#body = void 0;
 			return {
 				status,
@@ -534,6 +620,11 @@ function isJSONSerializable(value, _type) {
 	const proto = Object.getPrototypeOf(value);
 	return proto === Object.prototype || proto === null;
 }
+function mergeStagedHeaders(target, staged) {
+	for (const [name, value] of staged) if (name === "set-cookie" || name === "server-timing" || name === "vary") target.append(name, value);
+	else target.set(name, value);
+	return target;
+}
 var kNotFound = /* @__PURE__ */ Symbol.for("h3.notFound");
 var kHandled = /* @__PURE__ */ Symbol.for("h3.handled");
 function toResponse(val, event, config = {}) {
@@ -592,7 +683,7 @@ var HTTPResponse = class {
 	}
 };
 HTTPResponse.prototype[kHTTPResponse] = true;
-function prepareResponse(val, event, config, nested) {
+function prepareResponse(val, event, config, nested, logged) {
 	if (val === kHandled) return new NodeResponse(null);
 	if (val === kNotFound) {
 		const body = {
@@ -611,10 +702,10 @@ function prepareResponse(val, event, config, nested) {
 			error.unhandled = true;
 			if (val?.stack) error.stack = val.stack;
 		}
-		if (error.unhandled && !config.silent) console.error(error);
+		if (error.unhandled && !config.silent && val !== logged) console.error(error);
 		const { onError } = config;
 		const errHeaders = event[kEventRes]?.[kEventResErrHeaders];
-		if (onError && !nested) return Promise.resolve().then(() => onError(error, event)).catch(toError).then((newVal) => prepareResponse(newVal ?? val, event, config, true));
+		if (onError && !nested) return Promise.resolve().then(() => onError(error, event)).catch(toError).then((newVal) => prepareResponse(newVal ?? val, event, config, true, val));
 		event[kEventRes] = void 0;
 		val = errorResponse(error, config.debug, errHeaders);
 	}
@@ -629,13 +720,13 @@ function prepareResponse(val, event, config, nested) {
 		return new NodeResponse(nullBody(event.req.method, status) ? null : res.body, {
 			status,
 			statusText: rawStatusText === void 0 ? void 0 : sanitizeStatusMessage(rawStatusText),
-			headers: res.headers && preparedHeaders ? mergeHeaders(res.headers, preparedHeaders) : res.headers || preparedHeaders
+			headers: res.headers && preparedHeaders ? mergeStagedHeaders(new Headers(res.headers), preparedHeaders) : res.headers || preparedHeaders
 		});
 	}
 	if (val.status >= 400) preparedHeaders = preparedRes?.[kEventResErrHeaders];
 	if (preparedHeaders && !nested && !preparedHeaders.keys().next().done && val.status !== 101) {
 		const stripBody = !!nullBody(event.req.method, val.status);
-		const headers = mergeHeaders(val.headers, preparedHeaders);
+		const headers = mergeStagedHeaders(new Headers(val.headers), preparedHeaders);
 		return val._withHeaders?.(headers, stripBody) || new NodeResponse(stripBody ? null : val.body, {
 			status: val.status,
 			statusText: val.statusText,
@@ -647,11 +738,6 @@ function prepareResponse(val, event, config, nested) {
 		statusText: val.statusText,
 		headers: val.headers
 	}) : val;
-}
-function mergeHeaders(base, overrides, target = new Headers(base)) {
-	for (const [name, value] of overrides) if (name === "set-cookie" || name === "server-timing" || name === "vary") target.append(name, value);
-	else target.set(name, value);
-	return target;
 }
 var frozen = (name) => (...args) => {
 	throw new Error(`Headers are frozen (${name} ${args.join(", ")})`);
@@ -706,8 +792,9 @@ function nullBody(method, status) {
 	return method === "HEAD" || status === 100 || status === 101 || status === 102 || status === 204 || status === 205 || status === 304;
 }
 function errorResponse(error, debug, errHeaders) {
-	let headers = error.headers ? mergeHeaders(jsonHeaders, error.headers) : new Headers(jsonHeaders);
-	if (errHeaders) headers = mergeHeaders(headers, errHeaders);
+	const headers = new Headers(jsonHeaders);
+	if (error.headers) mergeStagedHeaders(headers, error.headers);
+	if (errHeaders) mergeStagedHeaders(headers, errHeaders);
 	return new NodeResponse(JSON.stringify({
 		...error.toJSON(),
 		stack: debug && error.stack ? error.stack.split("\n").map((l) => l.trim()) : void 0

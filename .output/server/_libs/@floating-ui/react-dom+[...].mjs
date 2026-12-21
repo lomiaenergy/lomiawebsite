@@ -598,9 +598,10 @@ function roundByDPR(element, value) {
 	const dpr = getDPR(element);
 	return Math.round(value * dpr) / dpr;
 }
+var useInsertionEffect = { ...import_react }.useInsertionEffect || ((fn) => fn());
 function useLatestRef(value) {
 	const ref = import_react.useRef(value);
-	index(() => {
+	useInsertionEffect(() => {
 		ref.current = value;
 	});
 	return ref;
@@ -643,20 +644,19 @@ function useFloating(options) {
 	const dataRef = import_react.useRef(data);
 	const hasWhileElementsMounted = whileElementsMounted != null;
 	const whileElementsMountedRef = useLatestRef(whileElementsMounted);
-	const platformRef = useLatestRef(platform);
-	const openRef = useLatestRef(open);
+	const configRef = useLatestRef({
+		placement,
+		strategy,
+		middleware: latestMiddleware,
+		...platform && { platform },
+		open
+	});
 	const update = import_react.useCallback(() => {
 		if (!referenceRef.current || !floatingRef.current) return;
-		const config = {
-			placement,
-			strategy,
-			middleware: latestMiddleware
-		};
-		if (platformRef.current) config.platform = platformRef.current;
-		computePosition(referenceRef.current, floatingRef.current, config).then((data) => {
+		computePosition(referenceRef.current, floatingRef.current, configRef.current).then((data) => {
 			const fullData = {
 				...data,
-				isPositioned: openRef.current !== false
+				isPositioned: configRef.current.open !== false
 			};
 			if (isMountedRef.current && !deepEqual(dataRef.current, fullData)) {
 				dataRef.current = fullData;
@@ -665,13 +665,7 @@ function useFloating(options) {
 				});
 			}
 		});
-	}, [
-		latestMiddleware,
-		placement,
-		strategy,
-		platformRef,
-		openRef
-	]);
+	}, [configRef]);
 	index(() => {
 		if (open === false && dataRef.current.isPositioned) {
 			dataRef.current.isPositioned = false;
@@ -688,10 +682,12 @@ function useFloating(options) {
 			isMountedRef.current = false;
 		};
 	}, []);
+	const skipConfigUpdateRef = import_react.useRef(false);
 	index(() => {
 		if (referenceEl) referenceRef.current = referenceEl;
 		if (floatingEl) floatingRef.current = floatingEl;
 		if (referenceEl && floatingEl) {
+			skipConfigUpdateRef.current = true;
 			if (whileElementsMountedRef.current) return whileElementsMountedRef.current(referenceEl, floatingEl, update);
 			update();
 		}
@@ -701,6 +697,18 @@ function useFloating(options) {
 		update,
 		whileElementsMountedRef,
 		hasWhileElementsMounted
+	]);
+	index(() => {
+		if (referenceEl && floatingEl && !skipConfigUpdateRef.current) update();
+		skipConfigUpdateRef.current = false;
+	}, [
+		referenceEl,
+		floatingEl,
+		update,
+		hasWhileElementsMounted,
+		placement,
+		strategy,
+		latestMiddleware
 	]);
 	const refs = import_react.useMemo(() => ({
 		reference: referenceRef,
@@ -752,36 +760,31 @@ function useFloating(options) {
 		floatingStyles
 	]);
 }
+function isRef(value) {
+	return {}.hasOwnProperty.call(value, "current");
+}
 /**
 * Provides data to position an inner element of the floating element so that it
 * appears centered to the reference element.
 * This wraps the core `arrow` middleware to allow React refs as the element.
 * @see https://floating-ui.com/docs/arrow
 */
-var arrow$1 = (options) => {
-	function isRef(value) {
-		return {}.hasOwnProperty.call(value, "current");
+var arrow$1 = (options) => ({
+	name: "arrow",
+	options,
+	fn(state) {
+		const { element, padding } = typeof options === "function" ? options(state) : options;
+		const el = element && isRef(element) ? element.current : element;
+		return el ? arrow$2({
+			element: el,
+			padding
+		}).fn(state) : {};
 	}
-	return {
-		name: "arrow",
-		options,
-		fn(state) {
-			const { element, padding } = typeof options === "function" ? options(state) : options;
-			if (element && isRef(element)) {
-				if (element.current != null) return arrow$2({
-					element: element.current,
-					padding
-				}).fn(state);
-				return {};
-			}
-			if (element) return arrow$2({
-				element,
-				padding
-			}).fn(state);
-			return {};
-		}
-	};
-};
+});
+var reactive = (base) => (options, deps) => ({
+	...base(options),
+	options: [options, deps]
+});
 /**
 * Modifies the placement by translating the floating element along the
 * specified axes.
@@ -789,90 +792,43 @@ var arrow$1 = (options) => {
 * object may be passed.
 * @see https://floating-ui.com/docs/offset
 */
-var offset = (options, deps) => {
-	const result = offset$1(options);
-	return {
-		name: result.name,
-		fn: result.fn,
-		options: [options, deps]
-	};
-};
+var offset = /* #__PURE__ */ reactive(offset$1);
 /**
 * Optimizes the visibility of the floating element by shifting it in order to
 * keep it in view when it will overflow the clipping boundary.
 * @see https://floating-ui.com/docs/shift
 */
-var shift = (options, deps) => {
-	const result = shift$1(options);
-	return {
-		name: result.name,
-		fn: result.fn,
-		options: [options, deps]
-	};
-};
+var shift = /* #__PURE__ */ reactive(shift$1);
 /**
 * Built-in `limiter` that will stop `shift()` at a certain point.
 */
-var limitShift = (options, deps) => {
-	return {
-		fn: limitShift$1(options).fn,
-		options: [options, deps]
-	};
-};
+var limitShift = /* #__PURE__ */ reactive(limitShift$1);
 /**
 * Optimizes the visibility of the floating element by flipping the `placement`
 * in order to keep it in view when the preferred placement(s) will overflow the
 * clipping boundary. Alternative to `autoPlacement`.
 * @see https://floating-ui.com/docs/flip
 */
-var flip = (options, deps) => {
-	const result = flip$1(options);
-	return {
-		name: result.name,
-		fn: result.fn,
-		options: [options, deps]
-	};
-};
+var flip = /* #__PURE__ */ reactive(flip$1);
 /**
 * Provides data that allows you to change the size of the floating element —
 * for instance, prevent it from overflowing the clipping boundary or match the
 * width of the reference element.
 * @see https://floating-ui.com/docs/size
 */
-var size = (options, deps) => {
-	const result = size$1(options);
-	return {
-		name: result.name,
-		fn: result.fn,
-		options: [options, deps]
-	};
-};
+var size = /* #__PURE__ */ reactive(size$1);
 /**
 * Provides data to hide the floating element in applicable situations, such as
 * when it is not in the same clipping context as the reference element.
 * @see https://floating-ui.com/docs/hide
 */
-var hide = (options, deps) => {
-	const result = hide$1(options);
-	return {
-		name: result.name,
-		fn: result.fn,
-		options: [options, deps]
-	};
-};
+var hide = /* #__PURE__ */ reactive(hide$1);
 /**
 * Provides data to position an inner element of the floating element so that it
 * appears centered to the reference element.
 * This wraps the core `arrow` middleware to allow React refs as the element.
 * @see https://floating-ui.com/docs/arrow
 */
-var arrow = (options, deps) => {
-	const result = arrow$1(options);
-	return {
-		name: result.name,
-		fn: result.fn,
-		options: [options, deps]
-	};
-};
+var arrow = /* #__PURE__ */ reactive(arrow$1);
 //#endregion
 export { offset as a, useFloating as c, limitShift as i, require_react_dom as l, flip as n, shift as o, hide as r, size as s, arrow as t, require_react as u };
