@@ -21,6 +21,7 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as SizeMySystemRouteImport } from './routes/size-my-system'
 import { Route as SolutionsRouteImport } from './routes/solutions'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
+import { Route as ApiAssistantRouteImport } from './routes/api/assistant'
 import { Route as InvoicePaymentTokenRouteImport } from './routes/invoice-payment/$token'
 import { Route as NewsIndexRouteImport } from './routes/news/index'
 import { Route as NewsSlugRouteImport } from './routes/news/$slug'
@@ -28,6 +29,7 @@ import { Route as OrderIdRouteImport } from './routes/order/$id'
 import { Route as ShopIndexRouteImport } from './routes/shop/index'
 import { Route as ShopSlugRouteImport } from './routes/shop/$slug'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
+import { Route as AuthenticatedAdminAssistantRouteImport } from './routes/_authenticated/admin/assistant'
 import { Route as AuthenticatedAdminInboxRouteImport } from './routes/_authenticated/admin/inbox'
 import { Route as AuthenticatedAdminTeamRouteImport } from './routes/_authenticated/admin/team'
 import { Route as AuthenticatedAdminInvoicesIndexRouteImport } from './routes/_authenticated/admin/invoices/index'
@@ -99,6 +101,11 @@ const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const ApiAssistantRoute = ApiAssistantRouteImport.update({
+  id: '/api/assistant',
+  path: '/api/assistant',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const InvoicePaymentTokenRoute = InvoicePaymentTokenRouteImport.update({
   id: '/invoice-payment/$token',
   path: '/invoice-payment/$token',
@@ -134,6 +141,12 @@ const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any)
+const AuthenticatedAdminAssistantRoute =
+  AuthenticatedAdminAssistantRouteImport.update({
+    id: '/assistant',
+    path: '/assistant',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminInboxRoute = AuthenticatedAdminInboxRouteImport.update({
   id: '/inbox',
   path: '/inbox',
@@ -211,12 +224,14 @@ export interface FileRoutesByFullPath {
   '/size-my-system': typeof SizeMySystemRoute
   '/solutions': typeof SolutionsRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
+  '/api/assistant': typeof ApiAssistantRoute
   '/invoice-payment/$token': typeof InvoicePaymentTokenRoute
   '/news/$slug': typeof NewsSlugRoute
   '/order/$id': typeof OrderIdRoute
   '/shop/$slug': typeof ShopSlugRoute
   '/news/': typeof NewsIndexRoute
   '/shop/': typeof ShopIndexRoute
+  '/admin/assistant': typeof AuthenticatedAdminAssistantRoute
   '/admin/inbox': typeof AuthenticatedAdminInboxRoute
   '/admin/team': typeof AuthenticatedAdminTeamRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
@@ -241,12 +256,14 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/size-my-system': typeof SizeMySystemRoute
   '/solutions': typeof SolutionsRoute
+  '/api/assistant': typeof ApiAssistantRoute
   '/invoice-payment/$token': typeof InvoicePaymentTokenRoute
   '/news/$slug': typeof NewsSlugRoute
   '/order/$id': typeof OrderIdRoute
   '/shop/$slug': typeof ShopSlugRoute
   '/news': typeof NewsIndexRoute
   '/shop': typeof ShopIndexRoute
+  '/admin/assistant': typeof AuthenticatedAdminAssistantRoute
   '/admin/inbox': typeof AuthenticatedAdminInboxRoute
   '/admin/team': typeof AuthenticatedAdminTeamRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
@@ -274,12 +291,14 @@ export interface FileRoutesById {
   '/size-my-system': typeof SizeMySystemRoute
   '/solutions': typeof SolutionsRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
+  '/api/assistant': typeof ApiAssistantRoute
   '/invoice-payment/$token': typeof InvoicePaymentTokenRoute
   '/news/$slug': typeof NewsSlugRoute
   '/order/$id': typeof OrderIdRoute
   '/shop/$slug': typeof ShopSlugRoute
   '/news/': typeof NewsIndexRoute
   '/shop/': typeof ShopIndexRoute
+  '/_authenticated/admin/assistant': typeof AuthenticatedAdminAssistantRoute
   '/_authenticated/admin/inbox': typeof AuthenticatedAdminInboxRoute
   '/_authenticated/admin/team': typeof AuthenticatedAdminTeamRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
@@ -307,12 +326,14 @@ export interface FileRouteTypes {
     | '/size-my-system'
     | '/solutions'
     | '/admin'
+    | '/api/assistant'
     | '/invoice-payment/$token'
     | '/news/$slug'
     | '/order/$id'
     | '/shop/$slug'
     | '/news/'
     | '/shop/'
+    | '/admin/assistant'
     | '/admin/inbox'
     | '/admin/team'
     | '/admin/'
@@ -337,12 +358,14 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/size-my-system'
     | '/solutions'
+    | '/api/assistant'
     | '/invoice-payment/$token'
     | '/news/$slug'
     | '/order/$id'
     | '/shop/$slug'
     | '/news'
     | '/shop'
+    | '/admin/assistant'
     | '/admin/inbox'
     | '/admin/team'
     | '/admin'
@@ -369,12 +392,14 @@ export interface FileRouteTypes {
     | '/size-my-system'
     | '/solutions'
     | '/_authenticated/admin'
+    | '/api/assistant'
     | '/invoice-payment/$token'
     | '/news/$slug'
     | '/order/$id'
     | '/shop/$slug'
     | '/news/'
     | '/shop/'
+    | '/_authenticated/admin/assistant'
     | '/_authenticated/admin/inbox'
     | '/_authenticated/admin/team'
     | '/_authenticated/admin/'
@@ -401,6 +426,7 @@ export interface RootRouteChildren {
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
   SizeMySystemRoute: typeof SizeMySystemRoute
   SolutionsRoute: typeof SolutionsRoute
+  ApiAssistantRoute: typeof ApiAssistantRoute
   InvoicePaymentTokenRoute: typeof InvoicePaymentTokenRoute
   NewsSlugRoute: typeof NewsSlugRoute
   OrderIdRoute: typeof OrderIdRoute
@@ -496,6 +522,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/api/assistant': {
+      id: '/api/assistant'
+      path: '/api/assistant'
+      fullPath: '/api/assistant'
+      preLoaderRoute: typeof ApiAssistantRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/invoice-payment/$token': {
       id: '/invoice-payment/$token'
       path: '/invoice-payment/$token'
@@ -543,6 +576,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/assistant': {
+      id: '/_authenticated/admin/assistant'
+      path: '/assistant'
+      fullPath: '/admin/assistant'
+      preLoaderRoute: typeof AuthenticatedAdminAssistantRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/inbox': {
@@ -626,6 +666,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedAdminRouteRouteChildren {
+  AuthenticatedAdminAssistantRoute: typeof AuthenticatedAdminAssistantRoute
   AuthenticatedAdminInboxRoute: typeof AuthenticatedAdminInboxRoute
   AuthenticatedAdminTeamRoute: typeof AuthenticatedAdminTeamRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
@@ -641,6 +682,7 @@ interface AuthenticatedAdminRouteRouteChildren {
 
 const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
   {
+    AuthenticatedAdminAssistantRoute: AuthenticatedAdminAssistantRoute,
     AuthenticatedAdminInboxRoute: AuthenticatedAdminInboxRoute,
     AuthenticatedAdminTeamRoute: AuthenticatedAdminTeamRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
@@ -682,6 +724,7 @@ const rootRouteChildren: RootRouteChildren = {
   SitemapDotxmlRoute: SitemapDotxmlRoute,
   SizeMySystemRoute: SizeMySystemRoute,
   SolutionsRoute: SolutionsRoute,
+  ApiAssistantRoute: ApiAssistantRoute,
   InvoicePaymentTokenRoute: InvoicePaymentTokenRoute,
   NewsSlugRoute: NewsSlugRoute,
   OrderIdRoute: OrderIdRoute,

@@ -33,6 +33,12 @@ If the app will not start, open the Node.js App page and read the log, or check 
 3. Node.js App page: click Restart.
 4. Sign in as an administrator. The admin menu now has Products and News.
 
+## 7. Proposal assistant (Admin > Proposal assistant)
+1. Go to console.anthropic.com, sign in or create an account, open Settings > Billing and add credit, and set a monthly spend limit.
+2. Settings > API keys > Create key. Copy it once; it starts with `sk-ant-`. Never paste it into chat, GitHub or the website code.
+3. cPanel > Setup Node.js App > your app > Environment variables: add `ANTHROPIC_API_KEY` with that key (optionally `ASSISTANT_MODEL` to choose a different Claude model). Save, then Restart.
+4. Only administrator accounts can use the assistant. It reads product prices from your shop and writes Word proposals with the Lomia layout.
+
 ## Notes
 - The project is no longer tied to Lovable's backend. Edits made later in Lovable can overwrite the changes to sign-in and email, so treat the code in `lomia-source.zip` as the master copy from now on.
 - Not yet connected: automatic M-Pesa prompts and KRA eTIMS, same as before.
