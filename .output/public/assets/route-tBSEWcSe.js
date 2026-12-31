@@ -1,0 +1,1 @@
+import{X as e}from"./index-BbPF__ss.js";var t=e;export{t as component};

@@ -1,6 +1,6 @@
+import { x as Link } from "./_libs/@tanstack/react-router+[...].mjs";
 import { b as require_jsx_runtime } from "./_libs/@radix-ui/react-accordion+[...].mjs";
 import { t as Button } from "./_ssr/button-DmaGYBg4.mjs";
-import { x as Link } from "./_libs/@tanstack/react-router+[...].mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/_slug-CPOZi0bl.js
 var import_jsx_runtime = require_jsx_runtime();
 var SplitNotFoundComponent = () => /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {

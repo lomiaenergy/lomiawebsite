@@ -1,7 +1,7 @@
-import { b as require_jsx_runtime } from "../_libs/@radix-ui/react-accordion+[...].mjs";
 import { x as Link } from "../_libs/@tanstack/react-router+[...].mjs";
-import { w as Newspaper } from "../_libs/lucide-react.mjs";
+import { b as require_jsx_runtime } from "../_libs/@radix-ui/react-accordion+[...].mjs";
 import { i as newsCategoryLabel, r as formatPostDate } from "./news-aSPP7p3D.mjs";
+import { O as Newspaper } from "../_libs/lucide-react.mjs";
 import { t as Badge } from "./badge-BsEIUqat.mjs";
 //#region node_modules/.nitro/vite/services/ssr/assets/post-card-B9Sa1G4t.js
 var import_jsx_runtime = require_jsx_runtime();

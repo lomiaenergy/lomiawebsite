@@ -1234,6 +1234,19 @@ var RefreshCw = createLucideIcon("refresh-cw", [
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var RotateCcw = createLucideIcon("rotate-ccw", [["path", {
+	d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8",
+	key: "1357e3"
+}], ["path", {
+	d: "M3 3v5h5",
+	key: "1xhq8a"
+}]]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Save = createLucideIcon("save", [
 	["path", {
 		d: "M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z",
@@ -1262,6 +1275,19 @@ var Search = createLucideIcon("search", [["path", {
 	cy: "11",
 	r: "8",
 	key: "4ej97u"
+}]]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var SendHorizontal = createLucideIcon("send-horizontal", [["path", {
+	d: "M3.714 3.048a.498.498 0 0 0-.683.627l2.843 7.627a2 2 0 0 1 0 1.396l-2.842 7.627a.498.498 0 0 0 .682.627l18-8.5a.5.5 0 0 0 0-.904z",
+	key: "117uat"
+}], ["path", {
+	d: "M6 12h16",
+	key: "s4cdu5"
 }]]);
 /**
 * @license lucide-react v0.575.0 - ISC
@@ -1350,6 +1376,46 @@ var Smartphone = createLucideIcon("smartphone", [["rect", {
 }], ["path", {
 	d: "M12 18h.01",
 	key: "mhygvu"
+}]]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Sparkles = createLucideIcon("sparkles", [
+	["path", {
+		d: "M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z",
+		key: "1s2grr"
+	}],
+	["path", {
+		d: "M20 2v4",
+		key: "1rf3ol"
+	}],
+	["path", {
+		d: "M22 4h-4",
+		key: "gwowj6"
+	}],
+	["circle", {
+		cx: "4",
+		cy: "20",
+		r: "2",
+		key: "6kqj1y"
+	}]
+]);
+/**
+* @license lucide-react v0.575.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Square = createLucideIcon("square", [["rect", {
+	width: "18",
+	height: "18",
+	x: "3",
+	y: "3",
+	rx: "2",
+	key: "afitv7"
 }]]);
 /**
 * @license lucide-react v0.575.0 - ISC
@@ -1595,4 +1661,4 @@ var Zap = createLucideIcon("zap", [["path", {
 	key: "1xq2db"
 }]]);
 //#endregion
-export { Clock as $, LogOut as A, House as B, PackageCheck as C, Menu as D, MessageCircle as E, Lamp as F, FilePlusCorner as G, FolderKanban as H, Info as I, ExternalLink as J, FileClock as K, Inbox as L, LockKeyhole as M, LoaderCircle as N, MapPin as O, Landmark as P, Copy as Q, ImagePlus as R, Package as S, Minus as T, Flame as U, HardHat as V, FileText as W, Download as X, Droplets as Y, Cpu as Z, RefreshCw as _, UserPlus as a, ChevronLeft as at, Phone as b, Sun as c, CalendarDays as ct, ShoppingCart as d, BatteryCharging as dt, ClipboardList as et, ShoppingBag as f, Banknote as ft, Save as g, ArrowLeft as gt, Search as h, ArrowRight as ht, Users as i, ChevronRight as it, Lock as j, Mail as k, SunMedium as l, Building2 as lt, Send as m, ArrowUpRight as mt, X as n, CircleCheck as nt, Truck as o, ChevronDown as ot, ShieldCheck as p, BadgeCheck as pt, Factory as q, Wrench as r, ChevronUp as rt, Trash2 as s, Check as st, Zap as t, Circle as tt, Smartphone as u, Battery as ut, ReceiptText as v, Newspaper as w, Pencil as x, Plus as y, ImageOff as z };
+export { Droplets as $, MessageCircle as A, Info as B, Plus as C, PackageCheck as D, Package as E, Lock as F, HardHat as G, ImagePlus as H, LockKeyhole as I, FileText as J, FolderKanban as K, LoaderCircle as L, MapPin as M, Mail as N, Newspaper as O, LogOut as P, ExternalLink as Q, Landmark as R, ReceiptText as S, Pencil as T, ImageOff as U, Inbox as V, House as W, FileClock as X, FilePlusCorner as Y, Factory as Z, SendHorizontal as _, BadgeCheck as _t, UserPlus as a, Circle as at, RotateCcw as b, ArrowLeft as bt, Sun as c, ChevronRight as ct, Sparkles as d, Check as dt, Download as et, Smartphone as f, CalendarDays as ft, Send as g, Banknote as gt, ShieldCheck as h, BatteryCharging as ht, Users as i, ClipboardList as it, Menu as j, Minus as k, SunMedium as l, ChevronLeft as lt, ShoppingBag as m, Battery as mt, X as n, Copy as nt, Truck as o, CircleCheck as ot, ShoppingCart as p, Building2 as pt, Flame as q, Wrench as r, Clock as rt, Trash2 as s, ChevronUp as st, Zap as t, Cpu as tt, Square as u, ChevronDown as ut, Search as v, ArrowUpRight as vt, Phone as w, RefreshCw as x, Save as y, ArrowRight as yt, Lamp as z };
